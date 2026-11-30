@@ -9,7 +9,11 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
@@ -32,11 +36,14 @@ public class PreviewManager implements Listener {
         this.plugin = plugin;
     }
 
-    public boolean startPreview(Player player) {
+    public boolean isPreviewing(Player player) {
+        return previewTasks.containsKey(player.getUniqueId());
+    }
 
+    public boolean startPreview(Player player) {
         UUID uuid = player.getUniqueId();
 
-        if (previewTasks.containsKey(uuid)) {
+        if (isPreviewing(player)) {
             player.sendMessage(ChatColor.RED + "Preview already active!");
             return false;
         }
@@ -55,7 +62,7 @@ public class PreviewManager implements Listener {
         inventory.setArmorContents(preview);
 
         player.sendMessage(ChatColor.GREEN +
-                "Armor Preview started! Duration: 10 seconds.");
+                "White Armor Preview started for 10 seconds!");
 
         BukkitTask task = Bukkit.getScheduler().runTaskLater(
                 plugin,
@@ -68,7 +75,6 @@ public class PreviewManager implements Listener {
     }
 
     private ItemStack createPreview(Material material) {
-
         ItemStack item = new ItemStack(material);
 
         if (!(item.getItemMeta() instanceof LeatherArmorMeta meta)) {
@@ -89,8 +95,7 @@ public class PreviewManager implements Listener {
         };
 
         String name = config == null ? "&fWhite Armor" :
-                config.getString("pieces." + piece + ".name",
-                        "&fWhite Armor");
+                config.getString("pieces." + piece + ".name", "&fWhite Armor");
 
         meta.setDisplayName(
                 ChatColor.translateAlternateColorCodes('&', name)
@@ -99,13 +104,11 @@ public class PreviewManager implements Listener {
         if (config != null && config.getBoolean("trim.enabled", true)) {
             try {
                 TrimMaterial trimMaterial = TrimMaterial.valueOf(
-                        config.getString("trim.material", "QUARTZ")
-                                .toUpperCase()
+                        config.getString("trim.material", "QUARTZ").toUpperCase()
                 );
 
                 TrimPattern trimPattern = TrimPattern.valueOf(
-                        config.getString("trim.pattern", "SENTRY")
-                                .toUpperCase()
+                        config.getString("trim.pattern", "SENTRY").toUpperCase()
                 );
 
                 meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
@@ -120,21 +123,47 @@ public class PreviewManager implements Listener {
     }
 
     public void stopPreview(Player player) {
-
         UUID uuid = player.getUniqueId();
 
         ItemStack[] original = savedArmor.remove(uuid);
-
         previewTasks.remove(uuid);
 
-        if (original == null) {
-            return;
-        }
+        if (original == null) return;
 
         player.getInventory().setArmorContents(original);
 
         player.sendMessage(ChatColor.YELLOW +
-                "Armor Preview ended. Your original armor was restored.");
+                "Preview ended! Original armor restored.");
+    }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player player
+                && isPreviewing(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player
+                && isPreviewing(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent event) {
+        if (isPreviewing(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        if (isPreviewing(event.getPlayer())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler

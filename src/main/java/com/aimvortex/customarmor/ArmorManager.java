@@ -8,15 +8,10 @@ import java.util.Locale;
 
 public class ArmorManager {
 
-    private static final String ARMOR_ID = "white";
-
     public static ItemStack getArmor(String armorName, String piece) {
+        if (armorName == null || piece == null) return null;
 
-        if (armorName == null || piece == null) {
-            return null;
-        }
-
-        if (!armorName.toLowerCase(Locale.ROOT).equals(ARMOR_ID)) {
+        if (!armorName.toLowerCase(Locale.ROOT).equals("white")) {
             return null;
         }
 
@@ -28,17 +23,12 @@ public class ArmorManager {
             default -> null;
         };
 
-        if (material == null) {
-            return null;
-        }
-
-        return WhiteArmor.create(material);
+        return material == null ? null : WhiteArmor.create(material);
     }
 
     public static ItemStack[] getFullSet(String armorName) {
-
         if (armorName == null ||
-                !armorName.toLowerCase(Locale.ROOT).equals(ARMOR_ID)) {
+                !armorName.equalsIgnoreCase("white")) {
             return new ItemStack[0];
         }
 
@@ -46,12 +36,12 @@ public class ArmorManager {
     }
 
     public static boolean isCustomArmor(ItemStack item) {
-        if (item == null || item.getType().isAir()) {
+        if (item == null || item.getType().isAir()
+                || !item.hasItemMeta()) {
             return false;
         }
 
-        return item.hasItemMeta()
-                && item.getItemMeta().getPersistentDataContainer()
+        return item.getItemMeta().getPersistentDataContainer()
                 .has(CustomArmor.getInstance().getArmorKey());
     }
 }

@@ -30,15 +30,16 @@ public class ArmorCommand implements CommandExecutor {
         }
 
         if (!sender.isOp()) {
-            sender.sendMessage(ChatColor.RED + "Only operators can use this command!");
+            sender.sendMessage(ChatColor.RED
+                    + "Only operators can use this command!");
             return true;
         }
 
         if (args[0].equalsIgnoreCase("give")) {
 
             if (args.length < 3) {
-                sender.sendMessage(ChatColor.YELLOW +
-                        "Usage: /customarmor give <player> white");
+                sender.sendMessage(ChatColor.YELLOW
+                        + "Usage: /customarmor give <player> white");
                 return true;
             }
 
@@ -56,15 +57,24 @@ public class ArmorCommand implements CommandExecutor {
 
             ItemStack[] armor = ArmorManager.getFullSet("white");
 
-            for (ItemStack item : armor) {
-                target.getInventory().addItem(item);
+            if (armor.length == 0) {
+                sender.sendMessage(ChatColor.RED + "Armor set unavailable!");
+                return true;
             }
 
-            sender.sendMessage(ChatColor.GREEN +
-                    "White Armor given to " + target.getName() + "!");
+            for (ItemStack item : armor) {
+                target.getInventory().addItem(item).values()
+                        .forEach(leftover ->
+                                target.getWorld().dropItemNaturally(
+                                        target.getLocation(), leftover
+                                ));
+            }
 
-            target.sendMessage(ChatColor.GREEN +
-                    "You received the White Custom Armor!");
+            sender.sendMessage(ChatColor.GREEN
+                    + "White Armor given to " + target.getName() + "!");
+
+            target.sendMessage(ChatColor.GREEN
+                    + "You received the White Custom Armor!");
 
             return true;
         }
@@ -72,14 +82,14 @@ public class ArmorCommand implements CommandExecutor {
         if (args[0].equalsIgnoreCase("reload")) {
             CustomArmor.getInstance().reloadConfig();
 
-            sender.sendMessage(ChatColor.GREEN +
-                    "CustomArmor config reloaded!");
+            sender.sendMessage(ChatColor.GREEN
+                    + "CustomArmor config reloaded!");
 
             return true;
         }
 
-        sender.sendMessage(ChatColor.YELLOW +
-                "Commands: /customarmor | /customarmor give <player> white | /customarmor reload");
+        sender.sendMessage(ChatColor.YELLOW
+                + "Commands: /customarmor | /customarmor give <player> white | /customarmor reload");
 
         return true;
     }

@@ -37,9 +37,10 @@ public final class CustomArmor extends JavaPlugin {
             return;
         }
 
-        getCommand("customarmor").setExecutor(
-                new ArmorCommand()
-        );
+        ArmorCommand armorCommand = new ArmorCommand();
+
+        getCommand("customarmor").setExecutor(armorCommand);
+        getCommand("customarmor").setTabCompleter(armorCommand);
 
         validateUpgradeConfig();
 
@@ -50,12 +51,11 @@ public final class CustomArmor extends JavaPlugin {
                 40L
         );
 
-        getLogger().info(
-                "AimVortex CustomArmor Enabled!"
-        );
+        getLogger().info("AimVortex CustomArmor Enabled!");
     }
 
     private void validateUpgradeConfig() {
+
         if (getConfig().getInt("upgrades.max_level", 5) < 1) {
             getConfig().set("upgrades.max_level", 5);
         }
@@ -77,13 +77,12 @@ public final class CustomArmor extends JavaPlugin {
 
     @Override
     public void onDisable() {
+
         if (previewManager != null) {
             previewManager.stopAll();
         }
 
-        getLogger().info(
-                "AimVortex CustomArmor Disabled!"
-        );
+        getLogger().info("AimVortex CustomArmor Disabled!");
     }
 
     public static CustomArmor getInstance() {

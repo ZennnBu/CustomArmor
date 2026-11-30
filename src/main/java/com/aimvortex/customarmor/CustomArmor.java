@@ -17,7 +17,12 @@ public final class CustomArmor extends JavaPlugin {
 
         armorKey = new NamespacedKey(this, "custom_armor");
 
-        getLogger().info("AimVortex CustomArmor Enabled!");
+        getCommand("customarmor").setExecutor(new ArmorCommand());
+
+        getLogger().info("================================");
+        getLogger().info(" AimVortex CustomArmor Enabled!");
+        getLogger().info(" Paper 1.21.4");
+        getLogger().info("================================");
     }
 
     @Override

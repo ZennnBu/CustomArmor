@@ -16,9 +16,11 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
@@ -38,6 +40,9 @@ public class PreviewManager implements Listener {
             new HashMap<>();
 
     private final Map<UUID, BukkitTask> previewTasks =
+            new HashMap<>();
+
+    private final Map<UUID, ItemStack[]> pendingRestore =
             new HashMap<>();
 
     public PreviewManager(CustomArmor plugin) {
@@ -144,8 +149,11 @@ public class PreviewManager implements Listener {
                 )
         );
 
+        item.setItemMeta(meta);
+
         if (config != null
-                && config.getBoolean("trim.enabled", true)) {
+                && config.getBoolean("trim.enabled", true)
+                && item.getItemMeta() instanceof ArmorMeta armorMeta) {
 
             try {
                 String materialName = config.getString(
@@ -177,12 +185,14 @@ public class PreviewManager implements Listener {
                 if (trimMaterial != null
                         && trimPattern != null) {
 
-                    meta.setTrim(
+                    armorMeta.setTrim(
                             new ArmorTrim(
                                     trimMaterial,
                                     trimPattern
                             )
                     );
+
+                    item.setItemMeta(armorMeta);
                 }
 
             } catch (Exception exception) {
@@ -192,8 +202,6 @@ public class PreviewManager implements Listener {
                 );
             }
         }
-
-        item.setItemMeta(meta);
 
         return item;
     }
@@ -260,25 +268,50 @@ public class PreviewManager implements Listener {
     public void onDeath(PlayerDeathEvent event) {
 
         Player player = event.getEntity();
+        UUID uuid = player.getUniqueId();
 
         if (!isPreviewing(player)) {
             return;
         }
 
-        event.getDrops().removeIf(item ->
-                item != null
-                        && item.hasItemMeta()
-                        && item.getItemMeta().hasDisplayName()
-                        && item.getItemMeta().getDisplayName()
-                                .contains("White")
-        );
+        BukkitTask task = previewTasks.remove(uuid);
 
-        stopPreview(player);
+        if (task != null && !task.isCancelled()) {
+            task.cancel();
+        }
+
+        ItemStack[] original = savedArmor.remove(uuid);
+
+        if (original != null) {
+            pendingRestore.put(uuid, original);
+        }
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+
+        UUID uuid = event.getPlayer().getUniqueId();
+
+        ItemStack[] original = pendingRestore.remove(uuid);
+
+        if (original == null) {
+            return;
+        }
+
+        Bukkit.getScheduler().runTask(
+                plugin,
+                () -> event.getPlayer().getInventory()
+                        .setArmorContents(original)
+        );
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+
+        UUID uuid = event.getPlayer().getUniqueId();
+
         stopPreview(event.getPlayer());
+        pendingRestore.remove(uuid);
     }
 
     public void stopAll() {

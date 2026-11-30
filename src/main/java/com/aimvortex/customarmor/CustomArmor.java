@@ -17,7 +17,6 @@ public final class CustomArmor extends JavaPlugin {
         saveDefaultConfig();
 
         armorKey = new NamespacedKey(this, "custom_armor");
-
         previewManager = new PreviewManager(this);
 
         getServer().getPluginManager().registerEvents(
@@ -29,6 +28,13 @@ public final class CustomArmor extends JavaPlugin {
         );
 
         getCommand("customarmor").setExecutor(new ArmorCommand());
+
+        getServer().getScheduler().runTaskTimer(
+                this,
+                ArmorPowerManager::checkAllPlayers,
+                20L,
+                40L
+        );
 
         getLogger().info("AimVortex CustomArmor Enabled!");
     }

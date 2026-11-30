@@ -1,6 +1,7 @@
 
 package com.aimvortex.customarmor;
 
+import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -14,20 +15,27 @@ import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Locale;
+
 public class WhiteArmor {
 
     public static ItemStack create(Material material) {
+
         ItemStack item = new ItemStack(material);
 
         if (!(item.getItemMeta() instanceof LeatherArmorMeta meta)) {
             return item;
         }
 
-        ConfigurationSection config =
-                CustomArmor.getInstance().getConfig()
-                        .getConfigurationSection("armor.white");
+        CustomArmor plugin = CustomArmor.getInstance();
 
-        if (config == null || !config.getBoolean("enabled", true)) {
+        ConfigurationSection config =
+                plugin.getConfig().getConfigurationSection(
+                        "armor.white"
+                );
+
+        if (config == null
+                || !config.getBoolean("enabled", true)) {
             return item;
         }
 
@@ -47,7 +55,7 @@ public class WhiteArmor {
         );
 
         meta.setDisplayName(
-                org.bukkit.ChatColor.translateAlternateColorCodes(
+                ChatColor.translateAlternateColorCodes(
                         '&', displayName
                 )
         );
@@ -56,12 +64,14 @@ public class WhiteArmor {
                 config.getConfigurationSection("enchantments");
 
         if (enchantments != null) {
+
             for (String key : enchantments.getKeys(false)) {
+
                 try {
                     Enchantment enchantment =
                             Registry.ENCHANTMENT.get(
                                     NamespacedKey.minecraft(
-                                            key.toLowerCase()
+                                            key.toLowerCase(Locale.ROOT)
                                     )
                             );
 
@@ -70,12 +80,15 @@ public class WhiteArmor {
                     if (enchantment != null && level > 0) {
                         meta.addEnchant(enchantment, level, true);
                     } else {
-                        CustomArmor.getInstance().getLogger()
-                                .warning("Invalid enchantment: " + key);
+                        plugin.getLogger().warning(
+                                "Invalid enchantment: " + key
+                        );
                     }
+
                 } catch (Exception exception) {
-                    CustomArmor.getInstance().getLogger()
-                            .warning("Invalid enchantment: " + key);
+                    plugin.getLogger().warning(
+                            "Could not apply enchantment: " + key
+                    );
                 }
             }
         }
@@ -83,12 +96,13 @@ public class WhiteArmor {
         applyTrim(meta, config);
 
         meta.getPersistentDataContainer().set(
-                CustomArmor.getInstance().getArmorKey(),
+                plugin.getArmorKey(),
                 PersistentDataType.STRING,
                 "white"
         );
 
         item.setItemMeta(meta);
+
         return item;
     }
 
@@ -96,7 +110,11 @@ public class WhiteArmor {
             LeatherArmorMeta meta,
             ConfigurationSection config) {
 
-        if (!config.getBoolean("trim.enabled", true)) return;
+        CustomArmor plugin = CustomArmor.getInstance();
+
+        if (!config.getBoolean("trim.enabled", true)) {
+            return;
+        }
 
         try {
             String materialName =
@@ -105,26 +123,34 @@ public class WhiteArmor {
             String patternName =
                     config.getString("trim.pattern", "SENTRY");
 
-            TrimMaterial trimMaterial = Registry.TRIM_MATERIAL.get(
-                    NamespacedKey.minecraft(materialName.toLowerCase())
-            );
+            TrimMaterial trimMaterial =
+                    Registry.TRIM_MATERIAL.get(
+                            NamespacedKey.minecraft(
+                                    materialName.toLowerCase(Locale.ROOT)
+                            )
+                    );
 
-            TrimPattern trimPattern = Registry.TRIM_PATTERN.get(
-                    NamespacedKey.minecraft(patternName.toLowerCase())
-            );
+            TrimPattern trimPattern =
+                    Registry.TRIM_PATTERN.get(
+                            NamespacedKey.minecraft(
+                                    patternName.toLowerCase(Locale.ROOT)
+                            )
+                    );
 
             if (trimMaterial == null || trimPattern == null) {
-                CustomArmor.getInstance().getLogger().warning(
-                        "Invalid armor trim: " + materialName
-                                + " / " + patternName
+                plugin.getLogger().warning(
+                        "Invalid armor trim: "
+                                + materialName + " / " + patternName
                 );
                 return;
             }
 
-            meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
+            meta.setTrim(
+                    new ArmorTrim(trimMaterial, trimPattern)
+            );
 
         } catch (Exception exception) {
-            CustomArmor.getInstance().getLogger().warning(
+            plugin.getLogger().warning(
                     "Could not apply armor trim: "
                             + exception.getMessage()
             );
@@ -132,6 +158,7 @@ public class WhiteArmor {
     }
 
     public static ItemStack[] createFullSet() {
+
         return new ItemStack[] {
                 create(Material.LEATHER_HELMET),
                 create(Material.LEATHER_CHESTPLATE),

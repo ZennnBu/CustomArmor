@@ -4,10 +4,15 @@ package com.aimvortex.customarmor;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ArmorUpgradeManager {
 
@@ -23,13 +28,16 @@ public class ArmorUpgradeManager {
     public static int getLevel(ItemStack item) {
         if (!isCustomArmor(item)) return 0;
 
-        ItemMeta meta = item.getItemMeta();
+        return item.getItemMeta().getPersistentDataContainer()
+                .getOrDefault(
+                        UPGRADE_KEY,
+                        PersistentDataType.INTEGER,
+                        0
+                );
+    }
 
-        return meta.getPersistentDataContainer().getOrDefault(
-                UPGRADE_KEY,
-                PersistentDataType.INTEGER,
-                0
-        );
+    public static int getCost(int nextLevel) {
+        return nextLevel * 2;
     }
 
     public static boolean upgrade(Player player) {
@@ -37,7 +45,7 @@ public class ArmorUpgradeManager {
 
         if (!isCustomArmor(item)) {
             player.sendMessage(ChatColor.RED
-                    + "Hold a CustomArmor piece in your main hand!");
+                    + "Hold CustomArmor in your main hand!");
             return false;
         }
 
@@ -45,11 +53,32 @@ public class ArmorUpgradeManager {
 
         if (currentLevel >= 5) {
             player.sendMessage(ChatColor.RED
-                    + "This armor has reached maximum upgrade level!");
+                    + "Maximum upgrade level reached!");
             return false;
         }
 
         int nextLevel = currentLevel + 1;
+        int cost = getCost(nextLevel);
+
+        ItemStack diamonds = new ItemStack(Material.DIAMOND, cost);
+
+        if (!player.getInventory().containsAtLeast(diamonds, cost)) {
+            player.sendMessage(ChatColor.RED
+                    + "You need " + cost + " diamonds!");
+            return false;
+        }
+
+        Enchantment protection = Registry.ENCHANTMENT.get(
+                NamespacedKey.minecraft("protection")
+        );
+
+        if (protection == null) {
+            player.sendMessage(ChatColor.RED
+                    + "Protection enchantment unavailable!");
+            return false;
+        }
+
+        player.getInventory().removeItem(diamonds);
 
         ItemMeta meta = item.getItemMeta();
 
@@ -59,24 +88,29 @@ public class ArmorUpgradeManager {
                 nextLevel
         );
 
-        meta.setDisplayName(
-                ChatColor.GOLD + "Level " + nextLevel
-                        + " " + ChatColor.stripColor(
-                                meta.hasDisplayName()
-                                        ? meta.getDisplayName()
-                                        : "Custom Armor"
-                        )
+        meta.addEnchant(
+                protection,
+                20 + (nextLevel * 2),
+                true
         );
 
+        List<String> lore = meta.hasLore()
+                ? new ArrayList<>(meta.getLore())
+                : new ArrayList<>();
+
+        lore.removeIf(line ->
+                ChatColor.stripColor(line)
+                        .startsWith("Upgrade Level:"));
+
+        lore.add(ChatColor.GOLD
+                + "Upgrade Level: " + nextLevel + "/5");
+
+        meta.setLore(lore);
         item.setItemMeta(meta);
 
         player.sendMessage(ChatColor.GREEN
                 + "Armor upgraded to level " + nextLevel + "!");
 
         return true;
-    }
-
-    public static boolean isUpgradeMaterial(ItemStack item) {
-        return item != null && item.getType() == Material.DIAMOND;
     }
 }

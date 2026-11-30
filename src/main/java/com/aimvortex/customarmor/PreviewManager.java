@@ -48,6 +48,10 @@ public class PreviewManager implements Listener {
             return false;
         }
 
+        int duration = Math.max(
+                1, plugin.getConfig().getInt("preview.duration", 10)
+        );
+
         PlayerInventory inventory = player.getInventory();
 
         savedArmor.put(uuid, inventory.getArmorContents());
@@ -61,13 +65,14 @@ public class PreviewManager implements Listener {
 
         inventory.setArmorContents(preview);
 
-        player.sendMessage(ChatColor.GREEN +
-                "White Armor Preview started for 10 seconds!");
+        player.sendMessage(ChatColor.GREEN
+                + "White Armor Preview started for "
+                + duration + " seconds!");
 
         BukkitTask task = Bukkit.getScheduler().runTaskLater(
                 plugin,
                 () -> stopPreview(player),
-                200L
+                duration * 20L
         );
 
         previewTasks.put(uuid, task);
@@ -104,11 +109,13 @@ public class PreviewManager implements Listener {
         if (config != null && config.getBoolean("trim.enabled", true)) {
             try {
                 TrimMaterial trimMaterial = TrimMaterial.valueOf(
-                        config.getString("trim.material", "QUARTZ").toUpperCase()
+                        config.getString("trim.material", "QUARTZ")
+                                .toUpperCase()
                 );
 
                 TrimPattern trimPattern = TrimPattern.valueOf(
-                        config.getString("trim.pattern", "SENTRY").toUpperCase()
+                        config.getString("trim.pattern", "SENTRY")
+                                .toUpperCase()
                 );
 
                 meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
@@ -126,14 +133,18 @@ public class PreviewManager implements Listener {
         UUID uuid = player.getUniqueId();
 
         ItemStack[] original = savedArmor.remove(uuid);
-        previewTasks.remove(uuid);
+        BukkitTask task = previewTasks.remove(uuid);
+
+        if (task != null && !task.isCancelled()) {
+            task.cancel();
+        }
 
         if (original == null) return;
 
         player.getInventory().setArmorContents(original);
 
-        player.sendMessage(ChatColor.YELLOW +
-                "Preview ended! Original armor restored.");
+        player.sendMessage(ChatColor.YELLOW
+                + "Preview ended! Original armor restored.");
     }
 
     @EventHandler

@@ -79,3 +79,9 @@ gui:
 preview:
   duration: 10
   powers: false
+
+upgrades:
+  enabled: true
+  max_level: 5
+  base_diamond_cost: 2
+  protection_bonus_per_level: 2

@@ -35,10 +35,6 @@ public class ArmorGUI implements Listener {
         return color("&8Armor Effects");
     }
 
-    private String trimsTitle() {
-        return color("&8Armor Trim Selection");
-    }
-
     public static void open(Player player) {
         new ArmorGUI().openMain(player);
     }
@@ -47,20 +43,26 @@ public class ArmorGUI implements Listener {
         int size = Math.max(36, Math.min(54,
                 CustomArmor.getInstance().getConfig()
                         .getInt("gui.size", 54)));
+
         size = ((size + 8) / 9) * 9;
 
         Inventory gui = Bukkit.createInventory(null, size, mainTitle());
 
         gui.setItem(10, createItem(Material.DIAMOND_CHESTPLATE,
                 "&bCustom Armor Sets", "&7Browse custom armor sets"));
+
         gui.setItem(12, createItem(Material.NETHER_STAR,
                 "&dArmor Abilities", "&7View special abilities"));
+
         gui.setItem(14, createItem(Material.POTION,
                 "&aArmor Effects", "&7View active armor effects"));
+
         gui.setItem(16, createItem(Material.ANVIL,
                 "&6Armor Upgrades", "&7Upgrade your armor"));
+
         gui.setItem(30, createItem(Material.SMITHING_TABLE,
                 "&5Armor Trims", "&7Customize armor trims"));
+
         gui.setItem(31, createItem(Material.LEATHER_CHESTPLATE,
                 "&a&lPreview Armor",
                 "&7Temporarily equip White Armor",
@@ -68,6 +70,7 @@ public class ArmorGUI implements Listener {
                         .getConfig().getInt("preview.duration", 10)
                         + " seconds",
                 "&cNo armor powers"));
+
         gui.setItem(32, createItem(Material.BOOK,
                 "&eInformation", "&7AimVortex CustomArmor"));
 
@@ -137,46 +140,19 @@ public class ArmorGUI implements Listener {
         player.openInventory(gui);
     }
 
-    private void openTrims(Player player) {
-        Inventory gui = Bukkit.createInventory(null, 27, trimsTitle());
-
-        String[] patterns = {
-                "SENTRY", "DUNE", "COAST", "WILD",
-                "WARD", "EYE", "VEX", "TIDE",
-                "SNOUT", "RIB", "SPIRE", "WAYFINDER",
-                "SHAPER", "SILENCE", "RAISER", "HOST"
-        };
-
-        int slot = 0;
-
-        for (String pattern : patterns) {
-            if (slot >= 18) break;
-
-            gui.setItem(slot++, createItem(
-                    Material.SMITHING_TEMPLATE,
-                    "&d" + pattern,
-                    "&7Configured trim pattern",
-                    "&eSelection support coming next"
-            ));
-        }
-
-        gui.setItem(22, createItem(
-                Material.ARROW, "&cBack", "&7Return to main menu"
-        ));
-
-        fill(gui);
-        player.openInventory(gui);
-    }
-
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+
+        if (ArmorTrimGUI.handleClick(event)) {
+            return;
+        }
+
         String title = event.getView().getTitle();
 
         if (!title.equals(mainTitle())
                 && !title.equals(setsTitle())
                 && !title.equals(abilitiesTitle())
-                && !title.equals(effectsTitle())
-                && !title.equals(trimsTitle())) {
+                && !title.equals(effectsTitle())) {
             return;
         }
 
@@ -200,8 +176,7 @@ public class ArmorGUI implements Listener {
         }
 
         if (title.equals(abilitiesTitle())
-                || title.equals(effectsTitle())
-                || title.equals(trimsTitle())) {
+                || title.equals(effectsTitle())) {
             if (slot == 22) openMain(player);
             return;
         }
@@ -223,7 +198,7 @@ public class ArmorGUI implements Listener {
                     color("&6Armor Upgrades: &7Coming soon!")
             );
 
-            case 30 -> openTrims(player);
+            case 30 -> ArmorTrimGUI.open(player);
 
             case 31 -> {
                 player.closeInventory();
@@ -259,6 +234,7 @@ public class ArmorGUI implements Listener {
             meta.setDisplayName(color(name));
 
             List<String> lines = new ArrayList<>();
+
             for (String line : lore) {
                 lines.add(color(line));
             }

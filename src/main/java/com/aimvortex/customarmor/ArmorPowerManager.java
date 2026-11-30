@@ -31,9 +31,7 @@ public class ArmorPowerManager {
         if (armor.length != 4) return false;
 
         for (ItemStack item : armor) {
-            if (!ArmorManager.isCustomArmor(item)) {
-                return false;
-            }
+            if (!ArmorManager.isCustomArmor(item)) return false;
         }
 
         return true;
@@ -41,63 +39,79 @@ public class ArmorPowerManager {
 
     public static void checkPlayer(Player player) {
         var config = CustomArmor.getInstance().getConfig();
+
+        Set<PotionEffectType> wanted = new HashSet<>();
+
+        if (hasFullWhiteSet(player)) {
+            addConfiguredEffects(
+                    player,
+                    "armor.white.powers",
+                    wanted
+            );
+
+            addConfiguredEffects(
+                    player,
+                    "armor.white.abilities",
+                    wanted
+            );
+        }
+
         UUID uuid = player.getUniqueId();
 
         Set<PotionEffectType> previous =
                 ACTIVE_EFFECTS.getOrDefault(uuid, new HashSet<>());
 
-        if (!config.getBoolean("armor.white.powers.enabled", true)
-                || !hasFullWhiteSet(player)) {
-            removeEffects(player, previous);
-            ACTIVE_EFFECTS.remove(uuid);
+        Set<PotionEffectType> removed = new HashSet<>(previous);
+        removed.removeAll(wanted);
+
+        for (PotionEffectType type : removed) {
+            player.removePotionEffect(type);
+        }
+
+        ACTIVE_EFFECTS.put(uuid, wanted);
+    }
+
+    private static void addConfiguredEffects(
+            Player player,
+            String path,
+            Set<PotionEffectType> active) {
+
+        var config = CustomArmor.getInstance().getConfig();
+
+        if (!config.getBoolean(path + ".enabled", true)) return;
+
+        if (config.getBoolean(path + ".full_set_required", true)
+                && !hasFullWhiteSet(player)) {
             return;
         }
 
-        var effects = config.getConfigurationSection(
-                "armor.white.powers.effects"
-        );
+        var section = config.getConfigurationSection(path + ".effects");
 
-        Set<PotionEffectType> current = new HashSet<>();
+        if (section == null) return;
 
-        if (effects != null) {
-            for (String key : effects.getKeys(false)) {
-                try {
-                    PotionEffectType type = Registry.POTION_EFFECT_TYPE.get(
-                            NamespacedKey.minecraft(key.toLowerCase())
-                    );
+        for (String key : section.getKeys(false)) {
+            try {
+                PotionEffectType type = Registry.POTION_EFFECT_TYPE.get(
+                        NamespacedKey.minecraft(key.toLowerCase())
+                );
 
-                    if (type == null) continue;
+                if (type == null) continue;
 
-                    int amplifier = Math.max(
-                            0, effects.getInt(key + ".amplifier", 0)
-                    );
+                int amplifier = Math.max(
+                        0, section.getInt(key + ".amplifier", 0)
+                );
 
-                    current.add(type);
+                active.add(type);
 
-                    player.addPotionEffect(new PotionEffect(
-                            type, 60, amplifier, true, false, true
-                    ));
+                player.addPotionEffect(new PotionEffect(
+                        type, 60, amplifier, true, false, true
+                ));
 
-                } catch (Exception exception) {
-                    CustomArmor.getInstance().getLogger().warning(
-                            "Invalid armor power effect: " + key
-                    );
-                }
+            } catch (Exception exception) {
+                CustomArmor.getInstance().getLogger().warning(
+                        "Invalid armor effect: " + key
+                );
             }
-        }
-
-        Set<PotionEffectType> removed = new HashSet<>(previous);
-        removed.removeAll(current);
-
-        removeEffects(player, removed);
-
-        ACTIVE_EFFECTS.put(uuid, current);
-    }
-
-    private static void removeEffects(
-            Player player, Set<PotionEffectType> effects) {
-        for (PotionEffectType type : effects) {
-            player.removePotionEffect(type);
         }
     }
 

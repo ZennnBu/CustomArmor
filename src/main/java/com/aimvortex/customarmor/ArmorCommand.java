@@ -1,6 +1,7 @@
 
 package com.aimvortex.customarmor;
 
+import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -17,7 +18,23 @@ public class ArmorCommand implements CommandExecutor {
             return true;
         }
 
-        ArmorGUI.open(player);
+        if (args.length == 0) {
+            ArmorGUI.open(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("reload")) {
+            if (!player.hasPermission("customarmor.admin")) {
+                player.sendMessage(ChatColor.RED + "No permission!");
+                return true;
+            }
+
+            CustomArmor.getInstance().reloadConfig();
+            player.sendMessage(ChatColor.GREEN + "CustomArmor config reloaded!");
+            return true;
+        }
+
+        player.sendMessage(ChatColor.YELLOW + "Usage: /customarmor");
         return true;
     }
 }

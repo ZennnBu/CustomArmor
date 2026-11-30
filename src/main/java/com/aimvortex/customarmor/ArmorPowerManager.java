@@ -1,8 +1,13 @@
 
 package com.aimvortex.customarmor;
 
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 public class ArmorPowerManager {
 
@@ -21,10 +26,50 @@ public class ArmorPowerManager {
     }
 
     public static void checkPlayer(Player player) {
-        if (!hasFullWhiteSet(player)) {
+        var config = CustomArmor.getInstance().getConfig();
+
+        if (!config.getBoolean("armor.white.powers.enabled", true)) {
             return;
         }
 
-        // Custom armor powers will be added here.
+        if (config.getBoolean("armor.white.powers.full_set_required", true)
+                && !hasFullWhiteSet(player)) {
+            return;
+        }
+
+        var effects = config.getConfigurationSection(
+                "armor.white.powers.effects"
+        );
+
+        if (effects == null) return;
+
+        for (String key : effects.getKeys(false)) {
+            try {
+                PotionEffectType type = Registry.POTION_EFFECT_TYPE.get(
+                        NamespacedKey.minecraft(key.toLowerCase())
+                );
+
+                if (type == null) continue;
+
+                int amplifier = Math.max(
+                        0, effects.getInt(key + ".amplifier", 0)
+                );
+
+                player.addPotionEffect(new PotionEffect(
+                        type, 60, amplifier, true, false, true
+                ));
+
+            } catch (Exception exception) {
+                CustomArmor.getInstance().getLogger().warning(
+                        "Invalid armor power effect: " + key
+                );
+            }
+        }
+    }
+
+    public static void checkAllPlayers() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            checkPlayer(player);
+        }
     }
 }

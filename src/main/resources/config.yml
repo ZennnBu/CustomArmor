@@ -33,6 +33,15 @@ armor:
         RESISTANCE:
           amplifier: 0
 
+    abilities:
+      enabled: true
+      full_set_required: true
+      effects:
+        NIGHT_VISION:
+          amplifier: 0
+        FIRE_RESISTANCE:
+          amplifier: 0
+
 gui:
   title: "&8AimVortex CustomArmor"
   size: 54

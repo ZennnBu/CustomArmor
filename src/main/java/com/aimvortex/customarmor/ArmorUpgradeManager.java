@@ -37,10 +37,23 @@ public class ArmorUpgradeManager {
     }
 
     public static int getCost(int nextLevel) {
-        return nextLevel * 2;
+        int baseCost = CustomArmor.getInstance()
+                .getConfig().getInt(
+                        "upgrades.base_diamond_cost", 2
+                );
+
+        return Math.max(1, baseCost) * nextLevel;
     }
 
     public static boolean upgrade(Player player) {
+        var config = CustomArmor.getInstance().getConfig();
+
+        if (!config.getBoolean("upgrades.enabled", true)) {
+            player.sendMessage(ChatColor.RED
+                    + "Armor upgrades are disabled!");
+            return false;
+        }
+
         ItemStack item = player.getInventory().getItemInMainHand();
 
         if (!isCustomArmor(item)) {
@@ -50,8 +63,11 @@ public class ArmorUpgradeManager {
         }
 
         int currentLevel = getLevel(item);
+        int maxLevel = Math.max(
+                1, config.getInt("upgrades.max_level", 5)
+        );
 
-        if (currentLevel >= 5) {
+        if (currentLevel >= maxLevel) {
             player.sendMessage(ChatColor.RED
                     + "Maximum upgrade level reached!");
             return false;
@@ -78,6 +94,12 @@ public class ArmorUpgradeManager {
             return false;
         }
 
+        int bonus = Math.max(
+                0, config.getInt(
+                        "upgrades.protection_bonus_per_level", 2
+                )
+        );
+
         player.getInventory().removeItem(diamonds);
 
         ItemMeta meta = item.getItemMeta();
@@ -90,7 +112,7 @@ public class ArmorUpgradeManager {
 
         meta.addEnchant(
                 protection,
-                20 + (nextLevel * 2),
+                20 + (nextLevel * bonus),
                 true
         );
 
@@ -103,13 +125,15 @@ public class ArmorUpgradeManager {
                         .startsWith("Upgrade Level:"));
 
         lore.add(ChatColor.GOLD
-                + "Upgrade Level: " + nextLevel + "/5");
+                + "Upgrade Level: "
+                + nextLevel + "/" + maxLevel);
 
         meta.setLore(lore);
         item.setItemMeta(meta);
 
         player.sendMessage(ChatColor.GREEN
-                + "Armor upgraded to level " + nextLevel + "!");
+                + "Armor upgraded to level "
+                + nextLevel + "/" + maxLevel + "!");
 
         return true;
     }

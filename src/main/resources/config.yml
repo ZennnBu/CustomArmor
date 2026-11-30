@@ -1,5 +1,20 @@
 
+armor:
+  white:
+    enabled: true
+    color: WHITE
+
+    enchantments:
+      PROTECTION: 20
+      UNBREAKING: 10
+
+    trim:
+      enabled: true
+      material: QUARTZ
+      pattern: SENTRY
+
 links:
+  enabled: true
   url: "https://example.com"
 
 gui:

@@ -22,6 +22,17 @@ armor:
       material: QUARTZ
       pattern: SENTRY
 
+    powers:
+      enabled: true
+      full_set_required: true
+      effects:
+        SPEED:
+          amplifier: 1
+        JUMP_BOOST:
+          amplifier: 1
+        RESISTANCE:
+          amplifier: 0
+
 links:
   enabled: false
   url: ""
@@ -29,3 +40,7 @@ links:
 gui:
   title: "&8AimVortex CustomArmor"
   size: 54
+
+preview:
+  duration: 10
+  powers: false

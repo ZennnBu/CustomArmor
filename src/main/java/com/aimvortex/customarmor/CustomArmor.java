@@ -8,6 +8,7 @@ public final class CustomArmor extends JavaPlugin {
 
     private static CustomArmor instance;
     private NamespacedKey armorKey;
+    private PreviewManager previewManager;
 
     @Override
     public void onEnable() {
@@ -17,16 +18,25 @@ public final class CustomArmor extends JavaPlugin {
 
         armorKey = new NamespacedKey(this, "custom_armor");
 
-        getCommand("customarmor").setExecutor(new ArmorCommand());
+        previewManager = new PreviewManager(this);
 
-        getLogger().info("================================");
-        getLogger().info(" AimVortex CustomArmor Enabled!");
-        getLogger().info(" Paper 1.21.4");
-        getLogger().info("================================");
+        getServer().getPluginManager().registerEvents(
+                previewManager, this
+        );
+
+        if (getCommand("customarmor") != null) {
+            getCommand("customarmor").setExecutor(new ArmorCommand());
+        }
+
+        getLogger().info("AimVortex CustomArmor Enabled!");
     }
 
     @Override
     public void onDisable() {
+        if (previewManager != null) {
+            previewManager.stopAll();
+        }
+
         getLogger().info("AimVortex CustomArmor Disabled!");
     }
 
@@ -36,5 +46,9 @@ public final class CustomArmor extends JavaPlugin {
 
     public NamespacedKey getArmorKey() {
         return armorKey;
+    }
+
+    public PreviewManager getPreviewManager() {
+        return previewManager;
     }
 }

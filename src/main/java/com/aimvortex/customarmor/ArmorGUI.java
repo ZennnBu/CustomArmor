@@ -4,6 +4,7 @@ package com.aimvortex.customarmor;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -12,7 +13,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ArmorGUI implements Listener {
 
@@ -25,6 +27,14 @@ public class ArmorGUI implements Listener {
         return color("&8Custom Armor Sets");
     }
 
+    private String abilitiesTitle() {
+        return color("&8Armor Abilities");
+    }
+
+    private String effectsTitle() {
+        return color("&8Armor Effects");
+    }
+
     public static void open(Player player) {
         new ArmorGUI().openMain(player);
     }
@@ -33,33 +43,27 @@ public class ArmorGUI implements Listener {
         int size = Math.max(36, Math.min(54,
                 CustomArmor.getInstance().getConfig()
                         .getInt("gui.size", 54)));
-
         size = ((size + 8) / 9) * 9;
 
         Inventory gui = Bukkit.createInventory(null, size, mainTitle());
 
         gui.setItem(10, createItem(Material.DIAMOND_CHESTPLATE,
                 "&bCustom Armor Sets", "&7Browse custom armor sets"));
-
         gui.setItem(12, createItem(Material.NETHER_STAR,
-                "&dArmor Abilities", "&7Special armor abilities"));
-
+                "&dArmor Abilities", "&7View special abilities"));
         gui.setItem(14, createItem(Material.POTION,
-                "&aArmor Effects", "&7Special armor effects"));
-
+                "&aArmor Effects", "&7View active armor effects"));
         gui.setItem(16, createItem(Material.ANVIL,
                 "&6Armor Upgrades", "&7Upgrade your armor"));
-
         gui.setItem(30, createItem(Material.SMITHING_TABLE,
                 "&5Armor Trims", "&7Customize armor trims"));
-
         gui.setItem(31, createItem(Material.LEATHER_CHESTPLATE,
-                "&a&lPreview Armor", "&7Temporarily equip White Armor",
-                "&eDuration: "
-                        + CustomArmor.getInstance().getConfig()
-                        .getInt("preview.duration", 10) + " seconds",
+                "&a&lPreview Armor",
+                "&7Temporarily equip White Armor",
+                "&eDuration: " + CustomArmor.getInstance()
+                        .getConfig().getInt("preview.duration", 10)
+                        + " seconds",
                 "&cNo armor powers"));
-
         gui.setItem(32, createItem(Material.BOOK,
                 "&eInformation", "&7AimVortex CustomArmor"));
 
@@ -68,9 +72,7 @@ public class ArmorGUI implements Listener {
     }
 
     private void openSets(Player player) {
-        Inventory gui = Bukkit.createInventory(
-                null, 27, setsTitle()
-        );
+        Inventory gui = Bukkit.createInventory(null, 27, setsTitle());
 
         gui.setItem(13, createItem(
                 Material.LEATHER_CHESTPLATE,
@@ -89,11 +91,57 @@ public class ArmorGUI implements Listener {
         player.openInventory(gui);
     }
 
+    private void openConfiguredEffects(
+            Player player, String title, String path) {
+
+        Inventory gui = Bukkit.createInventory(null, 27, title);
+
+        ConfigurationSection section =
+                CustomArmor.getInstance().getConfig()
+                        .getConfigurationSection(path + ".effects");
+
+        int slot = 10;
+
+        if (section != null) {
+            for (String key : section.getKeys(false)) {
+                if (slot > 16) break;
+
+                int amplifier = section.getInt(
+                        key + ".amplifier", 0
+                );
+
+                gui.setItem(slot++, createItem(
+                        Material.POTION,
+                        "&a" + key.replace('_', ' '),
+                        "&7Amplifier: &f" + amplifier,
+                        "&7Provided by White Armor"
+                ));
+            }
+        }
+
+        if (slot == 10) {
+            gui.setItem(13, createItem(
+                    Material.BARRIER,
+                    "&cNo Effects Configured"
+            ));
+        }
+
+        gui.setItem(22, createItem(
+                Material.ARROW, "&cBack", "&7Return to main menu"
+        ));
+
+        fill(gui);
+        player.openInventory(gui);
+    }
+
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         String title = event.getView().getTitle();
 
-        if (!title.equals(mainTitle()) && !title.equals(setsTitle())) {
+        if (!title.equals(mainTitle())
+                && !title.equals(setsTitle())
+                && !title.equals(abilitiesTitle())
+                && !title.equals(effectsTitle())) {
             return;
         }
 
@@ -116,15 +164,23 @@ public class ArmorGUI implements Listener {
             return;
         }
 
+        if (title.equals(abilitiesTitle())
+                || title.equals(effectsTitle())) {
+            if (slot == 22) openMain(player);
+            return;
+        }
+
         switch (slot) {
             case 10 -> openSets(player);
 
-            case 12 -> player.sendMessage(
-                    color("&dArmor Abilities: &7Coming soon!")
+            case 12 -> openConfiguredEffects(
+                    player, abilitiesTitle(),
+                    "armor.white.abilities"
             );
 
-            case 14 -> player.sendMessage(
-                    color("&aArmor Effects: &7Configured in config.yml")
+            case 14 -> openConfiguredEffects(
+                    player, effectsTitle(),
+                    "armor.white.powers"
             );
 
             case 16 -> player.sendMessage(
@@ -132,7 +188,7 @@ public class ArmorGUI implements Listener {
             );
 
             case 30 -> player.sendMessage(
-                    color("&5Armor Trims: &7Configured in config.yml")
+                    color("&5Armor Trims: &7Coming soon!")
             );
 
             case 31 -> {
@@ -167,9 +223,13 @@ public class ArmorGUI implements Listener {
 
         if (meta != null) {
             meta.setDisplayName(color(name));
-            meta.setLore(Arrays.stream(lore)
-                    .map(ArmorGUI::color)
-                    .toList());
+
+            List<String> lines = new ArrayList<>();
+            for (String line : lore) {
+                lines.add(color(line));
+            }
+
+            meta.setLore(lines);
             item.setItemMeta(meta);
         }
 

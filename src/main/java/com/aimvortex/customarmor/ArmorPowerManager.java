@@ -6,12 +6,17 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 public class ArmorPowerManager {
 
     public static boolean hasFullWhiteSet(Player player) {
+        if (CustomArmor.getInstance().getPreviewManager()
+                .isPreviewing(player)) {
+            return false;
+        }
+
         ItemStack[] armor = player.getInventory().getArmorContents();
 
         if (armor.length != 4) return false;
@@ -32,10 +37,7 @@ public class ArmorPowerManager {
             return;
         }
 
-        if (config.getBoolean("armor.white.powers.full_set_required", true)
-                && !hasFullWhiteSet(player)) {
-            return;
-        }
+        if (!hasFullWhiteSet(player)) return;
 
         var effects = config.getConfigurationSection(
                 "armor.white.powers.effects"
@@ -45,7 +47,7 @@ public class ArmorPowerManager {
 
         for (String key : effects.getKeys(false)) {
             try {
-                PotionEffectType type = Registry.POTION_EFFECT_TYPE.get(
+                var type = Registry.POTION_EFFECT_TYPE.get(
                         NamespacedKey.minecraft(key.toLowerCase())
                 );
 

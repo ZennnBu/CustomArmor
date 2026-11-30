@@ -16,14 +16,25 @@ import java.util.Arrays;
 
 public class ArmorGUI implements Listener {
 
-    private static final String TITLE =
-            ChatColor.translateAlternateColorCodes(
-                    '&', "&8AimVortex CustomArmor"
-            );
+    private String getTitle() {
+        return ChatColor.translateAlternateColorCodes(
+                '&',
+                CustomArmor.getInstance().getConfig()
+                        .getString("gui.title", "&8AimVortex CustomArmor")
+        );
+    }
 
     public static void open(Player player) {
+        ArmorGUI guiHandler = new ArmorGUI();
+        int size = CustomArmor.getInstance().getConfig()
+                .getInt("gui.size", 54);
 
-        Inventory gui = Bukkit.createInventory(null, 54, TITLE);
+        size = Math.max(9, Math.min(54, size));
+        size = ((size + 8) / 9) * 9;
+
+        Inventory gui = Bukkit.createInventory(
+                null, size, guiHandler.getTitle()
+        );
 
         gui.setItem(10, createItem(
                 Material.DIAMOND_CHESTPLATE,
@@ -60,7 +71,7 @@ public class ArmorGUI implements Listener {
                 "&a&lPreview Armor",
                 "&7Temporarily equip White Armor",
                 "&eDuration: 10 seconds",
-                "&cNo enchantment powers"
+                "&cNo armor powers"
         ));
 
         gui.setItem(32, createItem(
@@ -70,11 +81,10 @@ public class ArmorGUI implements Listener {
         ));
 
         ItemStack filler = createItem(
-                Material.PURPLE_STAINED_GLASS_PANE,
-                "&5 "
+                Material.PURPLE_STAINED_GLASS_PANE, "&5 "
         );
 
-        for (int i = 0; i < 54; i++) {
+        for (int i = 0; i < size; i++) {
             if (gui.getItem(i) == null) {
                 gui.setItem(i, filler);
             }
@@ -86,7 +96,7 @@ public class ArmorGUI implements Listener {
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
 
-        if (!event.getView().getTitle().equals(TITLE)) {
+        if (!event.getView().getTitle().equals(getTitle())) {
             return;
         }
 
@@ -96,12 +106,37 @@ public class ArmorGUI implements Listener {
             return;
         }
 
-        if (event.getRawSlot() == 31) {
-            player.closeInventory();
+        switch (event.getRawSlot()) {
+            case 10 -> player.sendMessage(
+                    ChatColor.AQUA + "Available Set: White Armor"
+            );
 
-            CustomArmor.getInstance()
-                    .getPreviewManager()
-                    .startPreview(player);
+            case 12 -> player.sendMessage(
+                    ChatColor.LIGHT_PURPLE + "Armor Abilities"
+            );
+
+            case 14 -> player.sendMessage(
+                    ChatColor.GREEN + "Armor Effects"
+            );
+
+            case 16 -> player.sendMessage(
+                    ChatColor.GOLD + "Armor Upgrade System"
+            );
+
+            case 30 -> player.sendMessage(
+                    ChatColor.DARK_PURPLE + "Armor Trim Customization"
+            );
+
+            case 31 -> {
+                player.closeInventory();
+                CustomArmor.getInstance()
+                        .getPreviewManager()
+                        .startPreview(player);
+            }
+
+            case 32 -> player.sendMessage(
+                    ChatColor.YELLOW + "AimVortex CustomArmor"
+            );
         }
     }
 

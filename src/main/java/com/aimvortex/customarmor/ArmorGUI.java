@@ -35,6 +35,10 @@ public class ArmorGUI implements Listener {
         return color("&8Armor Effects");
     }
 
+    private String upgradesTitle() {
+        return color("&8Armor Upgrades");
+    }
+
     public static void open(Player player) {
         new ArmorGUI().openMain(player);
     }
@@ -50,19 +54,14 @@ public class ArmorGUI implements Listener {
 
         gui.setItem(10, createItem(Material.DIAMOND_CHESTPLATE,
                 "&bCustom Armor Sets", "&7Browse custom armor sets"));
-
         gui.setItem(12, createItem(Material.NETHER_STAR,
                 "&dArmor Abilities", "&7View special abilities"));
-
         gui.setItem(14, createItem(Material.POTION,
                 "&aArmor Effects", "&7View active armor effects"));
-
         gui.setItem(16, createItem(Material.ANVIL,
                 "&6Armor Upgrades", "&7Upgrade your armor"));
-
         gui.setItem(30, createItem(Material.SMITHING_TABLE,
                 "&5Armor Trims", "&7Customize armor trims"));
-
         gui.setItem(31, createItem(Material.LEATHER_CHESTPLATE,
                 "&a&lPreview Armor",
                 "&7Temporarily equip White Armor",
@@ -70,7 +69,6 @@ public class ArmorGUI implements Listener {
                         .getConfig().getInt("preview.duration", 10)
                         + " seconds",
                 "&cNo armor powers"));
-
         gui.setItem(32, createItem(Material.BOOK,
                 "&eInformation", "&7AimVortex CustomArmor"));
 
@@ -85,10 +83,54 @@ public class ArmorGUI implements Listener {
                 Material.LEATHER_CHESTPLATE,
                 "&f&lWhite Armor Set",
                 "&7White dyed leather armor",
-                "&7Protection 20",
-                "&7Configured armor powers",
+                "&7Configured enchantments and powers",
                 "&eClick to preview"
         ));
+
+        gui.setItem(22, createItem(
+                Material.ARROW, "&cBack"
+        ));
+
+        fill(gui);
+        player.openInventory(gui);
+    }
+
+    private void openUpgrades(Player player) {
+        Inventory gui = Bukkit.createInventory(
+                null, 27, upgradesTitle()
+        );
+
+        ItemStack held = player.getInventory().getItemInMainHand();
+        int level = ArmorUpgradeManager.getLevel(held);
+
+        if (ArmorUpgradeManager.isCustomArmor(held)) {
+            if (level >= 5) {
+                gui.setItem(13, createItem(
+                        Material.NETHER_STAR,
+                        "&6Maximum Upgrade Reached",
+                        "&7Current Level: &f5/5"
+                ));
+            } else {
+                int nextLevel = level + 1;
+                int cost = ArmorUpgradeManager.getCost(nextLevel);
+
+                gui.setItem(13, createItem(
+                        Material.DIAMOND,
+                        "&b&lUpgrade Armor",
+                        "&7Current Level: &f" + level + "/5",
+                        "&7Next Level: &a" + nextLevel + "/5",
+                        "&7Required Diamonds: &b" + cost,
+                        "&eClick to upgrade held armor"
+                ));
+            }
+        } else {
+            gui.setItem(13, createItem(
+                    Material.BARRIER,
+                    "&cNo Custom Armor Held",
+                    "&7Hold a CustomArmor piece",
+                    "&7in your main hand first"
+            ));
+        }
 
         gui.setItem(22, createItem(
                 Material.ARROW, "&cBack", "&7Return to main menu"
@@ -133,7 +175,7 @@ public class ArmorGUI implements Listener {
         }
 
         gui.setItem(22, createItem(
-                Material.ARROW, "&cBack", "&7Return to main menu"
+                Material.ARROW, "&cBack"
         ));
 
         fill(gui);
@@ -142,25 +184,21 @@ public class ArmorGUI implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-
-        if (ArmorTrimGUI.handleClick(event)) {
-            return;
-        }
+        if (ArmorTrimGUI.handleClick(event)) return;
 
         String title = event.getView().getTitle();
 
         if (!title.equals(mainTitle())
                 && !title.equals(setsTitle())
                 && !title.equals(abilitiesTitle())
-                && !title.equals(effectsTitle())) {
+                && !title.equals(effectsTitle())
+                && !title.equals(upgradesTitle())) {
             return;
         }
 
         event.setCancelled(true);
 
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+        if (!(event.getWhoClicked() instanceof Player player)) return;
 
         int slot = event.getRawSlot();
 
@@ -175,6 +213,16 @@ public class ArmorGUI implements Listener {
             return;
         }
 
+        if (title.equals(upgradesTitle())) {
+            if (slot == 13) {
+                ArmorUpgradeManager.upgrade(player);
+                openUpgrades(player);
+            } else if (slot == 22) {
+                openMain(player);
+            }
+            return;
+        }
+
         if (title.equals(abilitiesTitle())
                 || title.equals(effectsTitle())) {
             if (slot == 22) openMain(player);
@@ -183,29 +231,21 @@ public class ArmorGUI implements Listener {
 
         switch (slot) {
             case 10 -> openSets(player);
-
             case 12 -> openConfiguredEffects(
                     player, abilitiesTitle(),
                     "armor.white.abilities"
             );
-
             case 14 -> openConfiguredEffects(
                     player, effectsTitle(),
                     "armor.white.powers"
             );
-
-            case 16 -> player.sendMessage(
-                    color("&6Armor Upgrades: &7Coming soon!")
-            );
-
+            case 16 -> openUpgrades(player);
             case 30 -> ArmorTrimGUI.open(player);
-
             case 31 -> {
                 player.closeInventory();
                 CustomArmor.getInstance()
                         .getPreviewManager().startPreview(player);
             }
-
             case 32 -> player.sendMessage(
                     color("&eAimVortex CustomArmor")
             );
@@ -234,7 +274,6 @@ public class ArmorGUI implements Listener {
             meta.setDisplayName(color(name));
 
             List<String> lines = new ArrayList<>();
-
             for (String line : lore) {
                 lines.add(color(line));
             }

@@ -9,6 +9,7 @@ import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
@@ -93,7 +94,14 @@ public class WhiteArmor {
             }
         }
 
-        applyTrim(meta, config);
+        item.setItemMeta(meta);
+
+        if (item.getItemMeta() instanceof ArmorMeta armorMeta) {
+            applyTrim(armorMeta, config);
+            item.setItemMeta(armorMeta);
+        }
+
+        meta = (LeatherArmorMeta) item.getItemMeta();
 
         meta.getPersistentDataContainer().set(
                 plugin.getArmorKey(),
@@ -107,7 +115,7 @@ public class WhiteArmor {
     }
 
     private static void applyTrim(
-            LeatherArmorMeta meta,
+            ArmorMeta meta,
             ConfigurationSection config) {
 
         CustomArmor plugin = CustomArmor.getInstance();

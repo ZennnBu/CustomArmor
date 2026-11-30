@@ -35,6 +35,10 @@ public class ArmorGUI implements Listener {
         return color("&8Armor Effects");
     }
 
+    private String trimsTitle() {
+        return color("&8Armor Trim Selection");
+    }
+
     public static void open(Player player) {
         new ArmorGUI().openMain(player);
     }
@@ -121,8 +125,38 @@ public class ArmorGUI implements Listener {
 
         if (slot == 10) {
             gui.setItem(13, createItem(
-                    Material.BARRIER,
-                    "&cNo Effects Configured"
+                    Material.BARRIER, "&cNo Effects Configured"
+            ));
+        }
+
+        gui.setItem(22, createItem(
+                Material.ARROW, "&cBack", "&7Return to main menu"
+        ));
+
+        fill(gui);
+        player.openInventory(gui);
+    }
+
+    private void openTrims(Player player) {
+        Inventory gui = Bukkit.createInventory(null, 27, trimsTitle());
+
+        String[] patterns = {
+                "SENTRY", "DUNE", "COAST", "WILD",
+                "WARD", "EYE", "VEX", "TIDE",
+                "SNOUT", "RIB", "SPIRE", "WAYFINDER",
+                "SHAPER", "SILENCE", "RAISER", "HOST"
+        };
+
+        int slot = 0;
+
+        for (String pattern : patterns) {
+            if (slot >= 18) break;
+
+            gui.setItem(slot++, createItem(
+                    Material.SMITHING_TEMPLATE,
+                    "&d" + pattern,
+                    "&7Configured trim pattern",
+                    "&eSelection support coming next"
             ));
         }
 
@@ -141,7 +175,8 @@ public class ArmorGUI implements Listener {
         if (!title.equals(mainTitle())
                 && !title.equals(setsTitle())
                 && !title.equals(abilitiesTitle())
-                && !title.equals(effectsTitle())) {
+                && !title.equals(effectsTitle())
+                && !title.equals(trimsTitle())) {
             return;
         }
 
@@ -165,7 +200,8 @@ public class ArmorGUI implements Listener {
         }
 
         if (title.equals(abilitiesTitle())
-                || title.equals(effectsTitle())) {
+                || title.equals(effectsTitle())
+                || title.equals(trimsTitle())) {
             if (slot == 22) openMain(player);
             return;
         }
@@ -187,9 +223,7 @@ public class ArmorGUI implements Listener {
                     color("&6Armor Upgrades: &7Coming soon!")
             );
 
-            case 30 -> player.sendMessage(
-                    color("&5Armor Trims: &7Coming soon!")
-            );
+            case 30 -> openTrims(player);
 
             case 31 -> {
                 player.closeInventory();

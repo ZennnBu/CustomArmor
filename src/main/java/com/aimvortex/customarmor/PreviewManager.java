@@ -1,0 +1,154 @@
+
+package com.aimvortex.customarmor;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Color;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public class PreviewManager implements Listener {
+
+    private final CustomArmor plugin;
+    private final Map<UUID, ItemStack[]> savedArmor = new HashMap<>();
+    private final Map<UUID, BukkitTask> previewTasks = new HashMap<>();
+
+    public PreviewManager(CustomArmor plugin) {
+        this.plugin = plugin;
+    }
+
+    public boolean startPreview(Player player) {
+
+        UUID uuid = player.getUniqueId();
+
+        if (previewTasks.containsKey(uuid)) {
+            player.sendMessage(ChatColor.RED + "Preview already active!");
+            return false;
+        }
+
+        PlayerInventory inventory = player.getInventory();
+
+        savedArmor.put(uuid, inventory.getArmorContents());
+
+        ItemStack[] preview = {
+                createPreview(Material.LEATHER_BOOTS),
+                createPreview(Material.LEATHER_LEGGINGS),
+                createPreview(Material.LEATHER_CHESTPLATE),
+                createPreview(Material.LEATHER_HELMET)
+        };
+
+        inventory.setArmorContents(preview);
+
+        player.sendMessage(ChatColor.GREEN +
+                "Armor Preview started! Duration: 10 seconds.");
+
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(
+                plugin,
+                () -> stopPreview(player),
+                200L
+        );
+
+        previewTasks.put(uuid, task);
+        return true;
+    }
+
+    private ItemStack createPreview(Material material) {
+
+        ItemStack item = new ItemStack(material);
+
+        if (!(item.getItemMeta() instanceof LeatherArmorMeta meta)) {
+            return item;
+        }
+
+        ConfigurationSection config =
+                plugin.getConfig().getConfigurationSection("armor.white");
+
+        meta.setColor(Color.WHITE);
+
+        String piece = switch (material) {
+            case LEATHER_HELMET -> "helmet";
+            case LEATHER_CHESTPLATE -> "chestplate";
+            case LEATHER_LEGGINGS -> "leggings";
+            case LEATHER_BOOTS -> "boots";
+            default -> "armor";
+        };
+
+        String name = config == null ? "&fWhite Armor" :
+                config.getString("pieces." + piece + ".name",
+                        "&fWhite Armor");
+
+        meta.setDisplayName(
+                ChatColor.translateAlternateColorCodes('&', name)
+        );
+
+        if (config != null && config.getBoolean("trim.enabled", true)) {
+            try {
+                TrimMaterial trimMaterial = TrimMaterial.valueOf(
+                        config.getString("trim.material", "QUARTZ")
+                                .toUpperCase()
+                );
+
+                TrimPattern trimPattern = TrimPattern.valueOf(
+                        config.getString("trim.pattern", "SENTRY")
+                                .toUpperCase()
+                );
+
+                meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
+
+            } catch (IllegalArgumentException exception) {
+                plugin.getLogger().warning("Invalid preview trim!");
+            }
+        }
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public void stopPreview(Player player) {
+
+        UUID uuid = player.getUniqueId();
+
+        ItemStack[] original = savedArmor.remove(uuid);
+
+        previewTasks.remove(uuid);
+
+        if (original == null) {
+            return;
+        }
+
+        player.getInventory().setArmorContents(original);
+
+        player.sendMessage(ChatColor.YELLOW +
+                "Armor Preview ended. Your original armor was restored.");
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        stopPreview(event.getPlayer());
+    }
+
+    public void stopAll() {
+        for (UUID uuid : savedArmor.keySet().toArray(new UUID[0])) {
+            Player player = Bukkit.getPlayer(uuid);
+
+            if (player != null) {
+                stopPreview(player);
+            }
+        }
+    }
+}

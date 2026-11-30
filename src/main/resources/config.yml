@@ -33,10 +33,6 @@ armor:
         RESISTANCE:
           amplifier: 0
 
-links:
-  enabled: false
-  url: ""
-
 gui:
   title: "&8AimVortex CustomArmor"
   size: 54

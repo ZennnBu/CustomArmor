@@ -2,7 +2,16 @@
 armor:
   white:
     enabled: true
-    color: WHITE
+
+    pieces:
+      helmet:
+        name: "&4&lDeadlyHelmet"
+      chestplate:
+        name: "&4&lDeadlyChestplate"
+      leggings:
+        name: "&4&lDeadlyLeggings"
+      boots:
+        name: "&4&lDeadlyBoots"
 
     enchantments:
       PROTECTION: 20
@@ -14,8 +23,8 @@ armor:
       pattern: SENTRY
 
 links:
-  enabled: true
-  url: "https://example.com"
+  enabled: false
+  url: ""
 
 gui:
   title: "&8AimVortex CustomArmor"

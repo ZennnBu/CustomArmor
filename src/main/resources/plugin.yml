@@ -8,11 +8,6 @@ description: AimVortex Custom Armor Plugin
 
 commands:
   customarmor:
-    description: Main CustomArmor command
+    description: CustomArmor main command
     aliases: [ca, armor]
     usage: /customarmor
-
-permissions:
-  customarmor.admin:
-    description: Access to admin commands
-    default: op

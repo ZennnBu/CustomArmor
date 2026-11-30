@@ -13,6 +13,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -29,6 +30,7 @@ public class ArmorTrimGUI {
     }
 
     private static void openPatterns(Player player) {
+
         FileConfiguration config =
                 CustomArmor.getInstance().getConfig();
 
@@ -47,16 +49,32 @@ public class ArmorTrimGUI {
         int slot = 0;
 
         for (String pattern : patterns) {
-            if (slot >= 18) break;
 
-            if (!isValidPattern(pattern)) continue;
+            if (slot >= 18) {
+                break;
+            }
 
-            boolean active = pattern.equalsIgnoreCase(selected);
+            if (!isValidPattern(pattern)) {
+                continue;
+            }
+
+            boolean active =
+                    pattern.equalsIgnoreCase(selected);
 
             gui.setItem(slot++, item(
                     Material.SMITHING_TEMPLATE,
-                    (active ? "&a&l" : "&d") + pattern,
-                    active ? "&aCurrently Selected" : "&7Click to select"
+                    (active ? "&a&l" : "&d")
+                            + pattern.toUpperCase(Locale.ROOT),
+                    active
+                            ? "&aCurrently Selected"
+                            : "&7Click to select"
+            ));
+        }
+
+        if (slot == 0) {
+            gui.setItem(13, item(
+                    Material.BARRIER,
+                    "&cNo Valid Patterns"
             ));
         }
 
@@ -66,13 +84,17 @@ public class ArmorTrimGUI {
                 "&7Choose trim color/material"
         ));
 
-        gui.setItem(22, item(Material.ARROW, "&cBack"));
+        gui.setItem(22, item(
+                Material.ARROW,
+                "&cBack"
+        ));
 
         fill(gui);
         player.openInventory(gui);
     }
 
     private static void openMaterials(Player player) {
+
         FileConfiguration config =
                 CustomArmor.getInstance().getConfig();
 
@@ -91,50 +113,83 @@ public class ArmorTrimGUI {
         int slot = 0;
 
         for (String material : materials) {
-            if (slot >= 18) break;
 
-            if (!isValidMaterial(material)) continue;
+            if (slot >= 18) {
+                break;
+            }
 
-            boolean active = material.equalsIgnoreCase(selected);
+            if (!isValidMaterial(material)) {
+                continue;
+            }
+
+            boolean active =
+                    material.equalsIgnoreCase(selected);
 
             gui.setItem(slot++, item(
                     Material.IRON_INGOT,
-                    (active ? "&a&l" : "&b") + material,
-                    active ? "&aCurrently Selected" : "&7Click to select"
+                    (active ? "&a&l" : "&b")
+                            + material.toUpperCase(Locale.ROOT),
+                    active
+                            ? "&aCurrently Selected"
+                            : "&7Click to select"
             ));
         }
 
-        gui.setItem(22, item(Material.ARROW, "&cBack"));
+        if (slot == 0) {
+            gui.setItem(13, item(
+                    Material.BARRIER,
+                    "&cNo Valid Materials"
+            ));
+        }
+
+        gui.setItem(22, item(
+                Material.ARROW,
+                "&cBack"
+        ));
 
         fill(gui);
         player.openInventory(gui);
     }
 
     private static boolean isValidPattern(String name) {
+
+        if (name == null || name.isBlank()) {
+            return false;
+        }
+
         try {
             return Registry.TRIM_PATTERN.get(
                     NamespacedKey.minecraft(
                             name.toLowerCase(Locale.ROOT)
                     )
             ) != null;
+
         } catch (Exception exception) {
             return false;
         }
     }
 
     private static boolean isValidMaterial(String name) {
+
+        if (name == null || name.isBlank()) {
+            return false;
+        }
+
         try {
             return Registry.TRIM_MATERIAL.get(
                     NamespacedKey.minecraft(
                             name.toLowerCase(Locale.ROOT)
                     )
             ) != null;
+
         } catch (Exception exception) {
             return false;
         }
     }
 
-    public static boolean handleClick(InventoryClickEvent event) {
+    public static boolean handleClick(
+            InventoryClickEvent event) {
+
         String title = event.getView().getTitle();
 
         if (!title.equals(PATTERN_TITLE)
@@ -156,6 +211,7 @@ public class ArmorTrimGUI {
         }
 
         if (title.equals(PATTERN_TITLE)) {
+
             if (slot == 20) {
                 openMaterials(player);
                 return true;
@@ -176,17 +232,19 @@ public class ArmorTrimGUI {
                     clicked.getItemMeta().getDisplayName()
             );
 
-            if (!CustomArmor.getInstance().getConfig()
-                    .getStringList(
-                            "armor.white.trim.available_patterns"
-                    ).contains(pattern)) {
+            if (!isAllowed(
+                    "armor.white.trim.available_patterns",
+                    pattern)) {
                 return true;
             }
 
-            if (!isValidPattern(pattern)) return true;
+            if (!isValidPattern(pattern)) {
+                return true;
+            }
 
             saveSelection(
-                    "armor.white.trim.pattern", pattern
+                    "armor.white.trim.pattern",
+                    pattern.toUpperCase(Locale.ROOT)
             );
 
             player.sendMessage(color(
@@ -212,17 +270,19 @@ public class ArmorTrimGUI {
                 clicked.getItemMeta().getDisplayName()
         );
 
-        if (!CustomArmor.getInstance().getConfig()
-                .getStringList(
-                        "armor.white.trim.available_materials"
-                ).contains(material)) {
+        if (!isAllowed(
+                "armor.white.trim.available_materials",
+                material)) {
             return true;
         }
 
-        if (!isValidMaterial(material)) return true;
+        if (!isValidMaterial(material)) {
+            return true;
+        }
 
         saveSelection(
-                "armor.white.trim.material", material
+                "armor.white.trim.material",
+                material.toUpperCase(Locale.ROOT)
         );
 
         player.sendMessage(color(
@@ -233,7 +293,26 @@ public class ArmorTrimGUI {
         return true;
     }
 
-    private static void saveSelection(String path, String value) {
+    private static boolean isAllowed(
+            String path,
+            String value) {
+
+        for (String allowed :
+                CustomArmor.getInstance().getConfig()
+                        .getStringList(path)) {
+
+            if (allowed.equalsIgnoreCase(value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void saveSelection(
+            String path,
+            String value) {
+
         CustomArmor plugin = CustomArmor.getInstance();
 
         plugin.getConfig().set(path, value);
@@ -241,11 +320,14 @@ public class ArmorTrimGUI {
     }
 
     private static void fill(Inventory gui) {
+
         ItemStack filler = item(
-                Material.PURPLE_STAINED_GLASS_PANE, "&5 "
+                Material.PURPLE_STAINED_GLASS_PANE,
+                "&5 "
         );
 
         for (int i = 0; i < gui.getSize(); i++) {
+
             if (gui.getItem(i) == null) {
                 gui.setItem(i, filler);
             }
@@ -253,17 +335,25 @@ public class ArmorTrimGUI {
     }
 
     private static ItemStack item(
-            Material material, String name, String... lore) {
+            Material material,
+            String name,
+            String... lore) {
 
         ItemStack item = new ItemStack(material);
+
         ItemMeta meta = item.getItemMeta();
 
         if (meta != null) {
+
             meta.setDisplayName(color(name));
 
-            meta.setLore(java.util.Arrays.stream(lore)
-                    .map(ArmorTrimGUI::color)
-                    .toList());
+            List<String> lines = new ArrayList<>();
+
+            for (String line : lore) {
+                lines.add(color(line));
+            }
+
+            meta.setLore(lines);
 
             item.setItemMeta(meta);
         }
@@ -272,6 +362,9 @@ public class ArmorTrimGUI {
     }
 
     private static String color(String text) {
-        return ChatColor.translateAlternateColorCodes('&', text);
+
+        return ChatColor.translateAlternateColorCodes(
+                '&', text
+        );
     }
 }

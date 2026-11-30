@@ -7,6 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class CustomArmor extends JavaPlugin {
 
     private static CustomArmor instance;
+
     private NamespacedKey armorKey;
     private PreviewManager previewManager;
 
@@ -17,6 +18,7 @@ public final class CustomArmor extends JavaPlugin {
         saveDefaultConfig();
 
         armorKey = new NamespacedKey(this, "custom_armor");
+
         previewManager = new PreviewManager(this);
 
         getServer().getPluginManager().registerEvents(
@@ -27,7 +29,19 @@ public final class CustomArmor extends JavaPlugin {
                 new ArmorGUI(), this
         );
 
-        getCommand("customarmor").setExecutor(new ArmorCommand());
+        if (getCommand("customarmor") == null) {
+            getLogger().severe(
+                    "Command customarmor is missing from plugin.yml!"
+            );
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        getCommand("customarmor").setExecutor(
+                new ArmorCommand()
+        );
+
+        validateUpgradeConfig();
 
         getServer().getScheduler().runTaskTimer(
                 this,
@@ -36,7 +50,29 @@ public final class CustomArmor extends JavaPlugin {
                 40L
         );
 
-        getLogger().info("AimVortex CustomArmor Enabled!");
+        getLogger().info(
+                "AimVortex CustomArmor Enabled!"
+        );
+    }
+
+    private void validateUpgradeConfig() {
+        if (getConfig().getInt("upgrades.max_level", 5) < 1) {
+            getConfig().set("upgrades.max_level", 5);
+        }
+
+        if (getConfig().getInt(
+                "upgrades.base_diamond_cost", 2) < 1) {
+            getConfig().set("upgrades.base_diamond_cost", 2);
+        }
+
+        if (getConfig().getInt(
+                "upgrades.protection_bonus_per_level", 2) < 0) {
+            getConfig().set(
+                    "upgrades.protection_bonus_per_level", 2
+            );
+        }
+
+        saveConfig();
     }
 
     @Override
@@ -45,7 +81,9 @@ public final class CustomArmor extends JavaPlugin {
             previewManager.stopAll();
         }
 
-        getLogger().info("AimVortex CustomArmor Disabled!");
+        getLogger().info(
+                "AimVortex CustomArmor Disabled!"
+        );
     }
 
     public static CustomArmor getInstance() {

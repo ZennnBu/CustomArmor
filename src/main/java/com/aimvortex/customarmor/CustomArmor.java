@@ -24,9 +24,11 @@ public final class CustomArmor extends JavaPlugin {
                 previewManager, this
         );
 
-        if (getCommand("customarmor") != null) {
-            getCommand("customarmor").setExecutor(new ArmorCommand());
-        }
+        getServer().getPluginManager().registerEvents(
+                new ArmorGUI(), this
+        );
+
+        getCommand("customarmor").setExecutor(new ArmorCommand());
 
         getLogger().info("AimVortex CustomArmor Enabled!");
     }

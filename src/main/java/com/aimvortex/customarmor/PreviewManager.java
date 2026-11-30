@@ -5,6 +5,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -53,7 +55,6 @@ public class PreviewManager implements Listener {
         );
 
         PlayerInventory inventory = player.getInventory();
-
         savedArmor.put(uuid, inventory.getArmorContents());
 
         ItemStack[] preview = {
@@ -70,9 +71,7 @@ public class PreviewManager implements Listener {
                 + duration + " seconds!");
 
         BukkitTask task = Bukkit.getScheduler().runTaskLater(
-                plugin,
-                () -> stopPreview(player),
-                duration * 20L
+                plugin, () -> stopPreview(player), duration * 20L
         );
 
         previewTasks.put(uuid, task);
@@ -108,20 +107,27 @@ public class PreviewManager implements Listener {
 
         if (config != null && config.getBoolean("trim.enabled", true)) {
             try {
-                TrimMaterial trimMaterial = TrimMaterial.valueOf(
-                        config.getString("trim.material", "QUARTZ")
-                                .toUpperCase()
+                String materialName =
+                        config.getString("trim.material", "QUARTZ");
+                String patternName =
+                        config.getString("trim.pattern", "SENTRY");
+
+                TrimMaterial trimMaterial = Registry.TRIM_MATERIAL.get(
+                        NamespacedKey.minecraft(materialName.toLowerCase())
                 );
 
-                TrimPattern trimPattern = TrimPattern.valueOf(
-                        config.getString("trim.pattern", "SENTRY")
-                                .toUpperCase()
+                TrimPattern trimPattern = Registry.TRIM_PATTERN.get(
+                        NamespacedKey.minecraft(patternName.toLowerCase())
                 );
 
-                meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
-
-            } catch (IllegalArgumentException exception) {
-                plugin.getLogger().warning("Invalid preview trim!");
+                if (trimMaterial != null && trimPattern != null) {
+                    meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
+                }
+            } catch (Exception exception) {
+                plugin.getLogger().warning(
+                        "Could not apply preview trim: "
+                                + exception.getMessage()
+                );
             }
         }
 
@@ -142,7 +148,6 @@ public class PreviewManager implements Listener {
         if (original == null) return;
 
         player.getInventory().setArmorContents(original);
-
         player.sendMessage(ChatColor.YELLOW
                 + "Preview ended! Original armor restored.");
     }
@@ -185,7 +190,6 @@ public class PreviewManager implements Listener {
     public void stopAll() {
         for (UUID uuid : savedArmor.keySet().toArray(new UUID[0])) {
             Player player = Bukkit.getPlayer(uuid);
-
             if (player != null) {
                 stopPreview(player);
             }

@@ -11,6 +11,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -25,14 +26,19 @@ import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 public class PreviewManager implements Listener {
 
     private final CustomArmor plugin;
-    private final Map<UUID, ItemStack[]> savedArmor = new HashMap<>();
-    private final Map<UUID, BukkitTask> previewTasks = new HashMap<>();
+
+    private final Map<UUID, ItemStack[]> savedArmor =
+            new HashMap<>();
+
+    private final Map<UUID, BukkitTask> previewTasks =
+            new HashMap<>();
 
     public PreviewManager(CustomArmor plugin) {
         this.plugin = plugin;
@@ -43,19 +49,37 @@ public class PreviewManager implements Listener {
     }
 
     public boolean startPreview(Player player) {
+
         UUID uuid = player.getUniqueId();
 
         if (isPreviewing(player)) {
-            player.sendMessage(ChatColor.RED + "Preview already active!");
+            player.sendMessage(
+                    ChatColor.RED + "Preview already active!"
+            );
+            return false;
+        }
+
+        if (!plugin.getConfig().getBoolean(
+                "armor.white.enabled", true)) {
+            player.sendMessage(
+                    ChatColor.RED + "White Armor is disabled!"
+            );
             return false;
         }
 
         int duration = Math.max(
-                1, plugin.getConfig().getInt("preview.duration", 10)
+                1,
+                plugin.getConfig().getInt(
+                        "preview.duration", 10
+                )
         );
 
         PlayerInventory inventory = player.getInventory();
-        savedArmor.put(uuid, inventory.getArmorContents());
+
+        savedArmor.put(
+                uuid,
+                inventory.getArmorContents().clone()
+        );
 
         ItemStack[] preview = {
                 createPreview(Material.LEATHER_BOOTS),
@@ -66,27 +90,36 @@ public class PreviewManager implements Listener {
 
         inventory.setArmorContents(preview);
 
-        player.sendMessage(ChatColor.GREEN
-                + "White Armor Preview started for "
-                + duration + " seconds!");
+        player.sendMessage(
+                ChatColor.GREEN
+                        + "White Armor Preview started for "
+                        + duration + " seconds!"
+        );
 
         BukkitTask task = Bukkit.getScheduler().runTaskLater(
-                plugin, () -> stopPreview(player), duration * 20L
+                plugin,
+                () -> stopPreview(player),
+                duration * 20L
         );
 
         previewTasks.put(uuid, task);
+
         return true;
     }
 
     private ItemStack createPreview(Material material) {
+
         ItemStack item = new ItemStack(material);
 
-        if (!(item.getItemMeta() instanceof LeatherArmorMeta meta)) {
+        if (!(item.getItemMeta()
+                instanceof LeatherArmorMeta meta)) {
             return item;
         }
 
         ConfigurationSection config =
-                plugin.getConfig().getConfigurationSection("armor.white");
+                plugin.getConfig().getConfigurationSection(
+                        "armor.white"
+                );
 
         meta.setColor(Color.WHITE);
 
@@ -98,31 +131,60 @@ public class PreviewManager implements Listener {
             default -> "armor";
         };
 
-        String name = config == null ? "&fWhite Armor" :
-                config.getString("pieces." + piece + ".name", "&fWhite Armor");
+        String name = config == null
+                ? "&fWhite Armor"
+                : config.getString(
+                        "pieces." + piece + ".name",
+                        "&fWhite Armor"
+                );
 
         meta.setDisplayName(
-                ChatColor.translateAlternateColorCodes('&', name)
+                ChatColor.translateAlternateColorCodes(
+                        '&', name
+                )
         );
 
-        if (config != null && config.getBoolean("trim.enabled", true)) {
+        if (config != null
+                && config.getBoolean("trim.enabled", true)) {
+
             try {
-                String materialName =
-                        config.getString("trim.material", "QUARTZ");
-                String patternName =
-                        config.getString("trim.pattern", "SENTRY");
-
-                TrimMaterial trimMaterial = Registry.TRIM_MATERIAL.get(
-                        NamespacedKey.minecraft(materialName.toLowerCase())
+                String materialName = config.getString(
+                        "trim.material", "QUARTZ"
                 );
 
-                TrimPattern trimPattern = Registry.TRIM_PATTERN.get(
-                        NamespacedKey.minecraft(patternName.toLowerCase())
+                String patternName = config.getString(
+                        "trim.pattern", "SENTRY"
                 );
 
-                if (trimMaterial != null && trimPattern != null) {
-                    meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
+                TrimMaterial trimMaterial =
+                        Registry.TRIM_MATERIAL.get(
+                                NamespacedKey.minecraft(
+                                        materialName.toLowerCase(
+                                                Locale.ROOT
+                                        )
+                                )
+                        );
+
+                TrimPattern trimPattern =
+                        Registry.TRIM_PATTERN.get(
+                                NamespacedKey.minecraft(
+                                        patternName.toLowerCase(
+                                                Locale.ROOT
+                                        )
+                                )
+                        );
+
+                if (trimMaterial != null
+                        && trimPattern != null) {
+
+                    meta.setTrim(
+                            new ArmorTrim(
+                                    trimMaterial,
+                                    trimPattern
+                            )
+                    );
                 }
+
             } catch (Exception exception) {
                 plugin.getLogger().warning(
                         "Could not apply preview trim: "
@@ -132,28 +194,37 @@ public class PreviewManager implements Listener {
         }
 
         item.setItemMeta(meta);
+
         return item;
     }
 
     public void stopPreview(Player player) {
+
         UUID uuid = player.getUniqueId();
 
         ItemStack[] original = savedArmor.remove(uuid);
+
         BukkitTask task = previewTasks.remove(uuid);
 
         if (task != null && !task.isCancelled()) {
             task.cancel();
         }
 
-        if (original == null) return;
+        if (original == null) {
+            return;
+        }
 
         player.getInventory().setArmorContents(original);
-        player.sendMessage(ChatColor.YELLOW
-                + "Preview ended! Original armor restored.");
+
+        player.sendMessage(
+                ChatColor.YELLOW
+                        + "Preview ended! Original armor restored."
+        );
     }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+
         if (event.getWhoClicked() instanceof Player player
                 && isPreviewing(player)) {
             event.setCancelled(true);
@@ -162,6 +233,7 @@ public class PreviewManager implements Listener {
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
+
         if (event.getWhoClicked() instanceof Player player
                 && isPreviewing(player)) {
             event.setCancelled(true);
@@ -170,6 +242,7 @@ public class PreviewManager implements Listener {
 
     @EventHandler
     public void onDrop(PlayerDropItemEvent event) {
+
         if (isPreviewing(event.getPlayer())) {
             event.setCancelled(true);
         }
@@ -177,9 +250,30 @@ public class PreviewManager implements Listener {
 
     @EventHandler
     public void onSwap(PlayerSwapHandItemsEvent event) {
+
         if (isPreviewing(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+
+        Player player = event.getEntity();
+
+        if (!isPreviewing(player)) {
+            return;
+        }
+
+        event.getDrops().removeIf(item ->
+                item != null
+                        && item.hasItemMeta()
+                        && item.getItemMeta().hasDisplayName()
+                        && item.getItemMeta().getDisplayName()
+                                .contains("White")
+        );
+
+        stopPreview(player);
     }
 
     @EventHandler
@@ -188,8 +282,12 @@ public class PreviewManager implements Listener {
     }
 
     public void stopAll() {
-        for (UUID uuid : savedArmor.keySet().toArray(new UUID[0])) {
+
+        for (UUID uuid :
+                savedArmor.keySet().toArray(new UUID[0])) {
+
             Player player = Bukkit.getPlayer(uuid);
+
             if (player != null) {
                 stopPreview(player);
             }

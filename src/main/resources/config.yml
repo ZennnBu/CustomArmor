@@ -22,6 +22,36 @@ armor:
       material: QUARTZ
       pattern: SENTRY
 
+      available_patterns:
+        - SENTRY
+        - DUNE
+        - COAST
+        - WILD
+        - WARD
+        - EYE
+        - VEX
+        - TIDE
+        - SNOUT
+        - RIB
+        - SPIRE
+        - WAYFINDER
+        - SHAPER
+        - SILENCE
+        - RAISER
+        - HOST
+
+      available_materials:
+        - QUARTZ
+        - IRON
+        - GOLD
+        - DIAMOND
+        - NETHERITE
+        - REDSTONE
+        - EMERALD
+        - LAPIS
+        - AMETHYST
+        - COPPER
+
     powers:
       enabled: true
       full_set_required: true

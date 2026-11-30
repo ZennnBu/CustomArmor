@@ -24,6 +24,7 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
     ) {
 
         if (args.length == 0) {
+
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Players only!");
                 return true;
@@ -68,7 +69,8 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            ItemStack[] armor = ArmorManager.getFullSet("white");
+            ItemStack[] armor =
+                    ArmorManager.getFullSet("white");
 
             if (armor.length == 0) {
                 sender.sendMessage(ChatColor.RED
@@ -77,15 +79,19 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
             }
 
             for (ItemStack item : armor) {
-                target.getInventory().addItem(item).values()
+                target.getInventory().addItem(item)
+                        .values()
                         .forEach(leftover ->
                                 target.getWorld().dropItemNaturally(
-                                        target.getLocation(), leftover
-                                ));
+                                        target.getLocation(),
+                                        leftover
+                                )
+                        );
             }
 
             sender.sendMessage(ChatColor.GREEN
-                    + "White Armor given to " + target.getName() + "!");
+                    + "White Armor given to "
+                    + target.getName() + "!");
 
             target.sendMessage(ChatColor.GREEN
                     + "You received the White Custom Armor!");
@@ -94,6 +100,7 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args[0].equalsIgnoreCase("reload")) {
+
             CustomArmor.getInstance().reloadConfig();
 
             sender.sendMessage(ChatColor.GREEN
@@ -104,10 +111,13 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(ChatColor.GOLD
                 + "AimVortex CustomArmor Commands:");
+
         sender.sendMessage(ChatColor.YELLOW
                 + "/customarmor");
+
         sender.sendMessage(ChatColor.YELLOW
                 + "/customarmor give <player> white");
+
         sender.sendMessage(ChatColor.YELLOW
                 + "/customarmor reload");
 
@@ -121,29 +131,36 @@ public class ArmorCommand implements CommandExecutor, TabCompleter {
             String alias,
             String[] args
     ) {
+
         List<String> suggestions = new ArrayList<>();
 
-        if (!sender.isOp()) return suggestions;
+        if (!sender.isOp()) {
+            return suggestions;
+        }
 
         if (args.length == 1) {
             suggestions.add("give");
             suggestions.add("reload");
+
         } else if (args.length == 2
                 && args[0].equalsIgnoreCase("give")) {
+
             for (Player player : Bukkit.getOnlinePlayers()) {
                 suggestions.add(player.getName());
             }
+
         } else if (args.length == 3
                 && args[0].equalsIgnoreCase("give")) {
+
             suggestions.add("white");
         }
 
         String current = args[args.length - 1];
 
         suggestions.removeIf(value ->
-                !value.toLowerCase().startsWith(
-                        current.toLowerCase()
-                ));
+                !value.toLowerCase()
+                        .startsWith(current.toLowerCase())
+        );
 
         return suggestions;
     }

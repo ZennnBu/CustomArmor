@@ -12,6 +12,7 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
+import org.bukkit.persistence.PersistentDataType;
 
 public class WhiteArmor {
 
@@ -24,7 +25,7 @@ public class WhiteArmor {
 
         ConfigurationSection config =
                 CustomArmor.getInstance().getConfig()
-                .getConfigurationSection("armor.white");
+                        .getConfigurationSection("armor.white");
 
         if (config == null || !config.getBoolean("enabled", true)) {
             return item;
@@ -32,24 +33,41 @@ public class WhiteArmor {
 
         meta.setColor(Color.WHITE);
 
+        String piece = switch (material) {
+            case LEATHER_HELMET -> "helmet";
+            case LEATHER_CHESTPLATE -> "chestplate";
+            case LEATHER_LEGGINGS -> "leggings";
+            case LEATHER_BOOTS -> "boots";
+            default -> "armor";
+        };
+
+        String displayName = config.getString(
+                "pieces." + piece + ".name",
+                "&fWhite " + piece
+        );
+
+        meta.setDisplayName(
+                org.bukkit.ChatColor.translateAlternateColorCodes(
+                        '&', displayName
+                )
+        );
+
         ConfigurationSection enchantments =
                 config.getConfigurationSection("enchantments");
 
         if (enchantments != null) {
             for (String key : enchantments.getKeys(false)) {
-                try {
-                    NamespacedKey enchantKey =
-                            NamespacedKey.minecraft(key.toLowerCase());
+                NamespacedKey enchantKey =
+                        NamespacedKey.minecraft(key.toLowerCase());
 
-                    Enchantment enchantment =
-                            Registry.ENCHANTMENT.get(enchantKey);
+                Enchantment enchantment =
+                        Registry.ENCHANTMENT.get(enchantKey);
 
-                    int level = enchantments.getInt(key);
+                int level = enchantments.getInt(key);
 
-                    if (enchantment != null && level > 0) {
-                        meta.addEnchant(enchantment, level, true);
-                    }
-                } catch (Exception exception) {
+                if (enchantment != null && level > 0) {
+                    meta.addEnchant(enchantment, level, true);
+                } else {
                     CustomArmor.getInstance().getLogger()
                             .warning("Invalid enchantment: " + key);
                 }
@@ -75,6 +93,12 @@ public class WhiteArmor {
                         .warning("Invalid armor trim configuration!");
             }
         }
+
+        meta.getPersistentDataContainer().set(
+                CustomArmor.getInstance().getArmorKey(),
+                PersistentDataType.STRING,
+                "white"
+        );
 
         item.setItemMeta(meta);
         return item;

@@ -18,7 +18,8 @@ public class ArmorUpgradeManager {
 
     private static final NamespacedKey UPGRADE_KEY =
             new NamespacedKey(
-                    CustomArmor.getInstance(), "armor_upgrade"
+                    CustomArmor.getInstance(),
+                    "armor_upgrade"
             );
 
     public static boolean isCustomArmor(ItemStack item) {
@@ -26,9 +27,13 @@ public class ArmorUpgradeManager {
     }
 
     public static int getLevel(ItemStack item) {
-        if (!isCustomArmor(item)) return 0;
 
-        return item.getItemMeta().getPersistentDataContainer()
+        if (!isCustomArmor(item)) {
+            return 0;
+        }
+
+        return item.getItemMeta()
+                .getPersistentDataContainer()
                 .getOrDefault(
                         UPGRADE_KEY,
                         PersistentDataType.INTEGER,
@@ -37,15 +42,18 @@ public class ArmorUpgradeManager {
     }
 
     public static int getCost(int nextLevel) {
-        int baseCost = CustomArmor.getInstance()
-                .getConfig().getInt(
-                        "upgrades.base_diamond_cost", 2
-                );
 
-        return Math.max(1, baseCost) * nextLevel;
+        int baseCost = Math.max(
+                1,
+                CustomArmor.getInstance().getConfig()
+                        .getInt("upgrades.base_diamond_cost", 2)
+        );
+
+        return baseCost * Math.max(1, nextLevel);
     }
 
     public static boolean upgrade(Player player) {
+
         var config = CustomArmor.getInstance().getConfig();
 
         if (!config.getBoolean("upgrades.enabled", true)) {
@@ -54,7 +62,8 @@ public class ArmorUpgradeManager {
             return false;
         }
 
-        ItemStack item = player.getInventory().getItemInMainHand();
+        ItemStack item =
+                player.getInventory().getItemInMainHand();
 
         if (!isCustomArmor(item)) {
             player.sendMessage(ChatColor.RED
@@ -63,8 +72,10 @@ public class ArmorUpgradeManager {
         }
 
         int currentLevel = getLevel(item);
+
         int maxLevel = Math.max(
-                1, config.getInt("upgrades.max_level", 5)
+                1,
+                config.getInt("upgrades.max_level", 5)
         );
 
         if (currentLevel >= maxLevel) {
@@ -76,17 +87,20 @@ public class ArmorUpgradeManager {
         int nextLevel = currentLevel + 1;
         int cost = getCost(nextLevel);
 
-        ItemStack diamonds = new ItemStack(Material.DIAMOND, cost);
+        ItemStack diamonds =
+                new ItemStack(Material.DIAMOND, cost);
 
-        if (!player.getInventory().containsAtLeast(diamonds, cost)) {
+        if (!player.getInventory().containsAtLeast(
+                diamonds, cost)) {
             player.sendMessage(ChatColor.RED
                     + "You need " + cost + " diamonds!");
             return false;
         }
 
-        Enchantment protection = Registry.ENCHANTMENT.get(
-                NamespacedKey.minecraft("protection")
-        );
+        Enchantment protection =
+                Registry.ENCHANTMENT.get(
+                        NamespacedKey.minecraft("protection")
+                );
 
         if (protection == null) {
             player.sendMessage(ChatColor.RED
@@ -94,15 +108,30 @@ public class ArmorUpgradeManager {
             return false;
         }
 
-        int bonus = Math.max(
-                0, config.getInt(
+        int baseProtection = Math.max(
+                0,
+                config.getInt(
+                        "armor.white.enchantments.PROTECTION", 20
+                )
+        );
+
+        int bonusPerLevel = Math.max(
+                0,
+                config.getInt(
                         "upgrades.protection_bonus_per_level", 2
                 )
         );
 
-        player.getInventory().removeItem(diamonds);
+        int newProtection =
+                baseProtection + (nextLevel * bonusPerLevel);
 
         ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        player.getInventory().removeItem(diamonds);
 
         meta.getPersistentDataContainer().set(
                 UPGRADE_KEY,
@@ -112,7 +141,7 @@ public class ArmorUpgradeManager {
 
         meta.addEnchant(
                 protection,
-                20 + (nextLevel * bonus),
+                newProtection,
                 true
         );
 
@@ -122,7 +151,8 @@ public class ArmorUpgradeManager {
 
         lore.removeIf(line ->
                 ChatColor.stripColor(line)
-                        .startsWith("Upgrade Level:"));
+                        .startsWith("Upgrade Level:")
+        );
 
         lore.add(ChatColor.GOLD
                 + "Upgrade Level: "

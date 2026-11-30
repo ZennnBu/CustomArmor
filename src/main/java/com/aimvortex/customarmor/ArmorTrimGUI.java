@@ -4,6 +4,8 @@ package com.aimvortex.customarmor;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -12,21 +14,30 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+import java.util.Locale;
 
 public class ArmorTrimGUI {
 
-    private static final String PATTERN_TITLE = color("&8Select Trim Pattern");
-    private static final String MATERIAL_TITLE = color("&8Select Trim Material");
+    private static final String PATTERN_TITLE =
+            color("&8Select Trim Pattern");
+
+    private static final String MATERIAL_TITLE =
+            color("&8Select Trim Material");
 
     public static void open(Player player) {
         openPatterns(player);
     }
 
     private static void openPatterns(Player player) {
-        FileConfiguration config = CustomArmor.getInstance().getConfig();
+        FileConfiguration config =
+                CustomArmor.getInstance().getConfig();
 
         List<String> patterns = config.getStringList(
                 "armor.white.trim.available_patterns"
+        );
+
+        String selected = config.getString(
+                "armor.white.trim.pattern", "SENTRY"
         );
 
         Inventory gui = Bukkit.createInventory(
@@ -38,10 +49,14 @@ public class ArmorTrimGUI {
         for (String pattern : patterns) {
             if (slot >= 18) break;
 
+            if (!isValidPattern(pattern)) continue;
+
+            boolean active = pattern.equalsIgnoreCase(selected);
+
             gui.setItem(slot++, item(
                     Material.SMITHING_TEMPLATE,
-                    "&d" + pattern,
-                    "&7Click to select this pattern"
+                    (active ? "&a&l" : "&d") + pattern,
+                    active ? "&aCurrently Selected" : "&7Click to select"
             ));
         }
 
@@ -51,19 +66,22 @@ public class ArmorTrimGUI {
                 "&7Choose trim color/material"
         ));
 
-        gui.setItem(22, item(
-                Material.ARROW, "&cBack"
-        ));
+        gui.setItem(22, item(Material.ARROW, "&cBack"));
 
         fill(gui);
         player.openInventory(gui);
     }
 
     private static void openMaterials(Player player) {
-        FileConfiguration config = CustomArmor.getInstance().getConfig();
+        FileConfiguration config =
+                CustomArmor.getInstance().getConfig();
 
         List<String> materials = config.getStringList(
                 "armor.white.trim.available_materials"
+        );
+
+        String selected = config.getString(
+                "armor.white.trim.material", "QUARTZ"
         );
 
         Inventory gui = Bukkit.createInventory(
@@ -75,19 +93,45 @@ public class ArmorTrimGUI {
         for (String material : materials) {
             if (slot >= 18) break;
 
+            if (!isValidMaterial(material)) continue;
+
+            boolean active = material.equalsIgnoreCase(selected);
+
             gui.setItem(slot++, item(
                     Material.IRON_INGOT,
-                    "&b" + material,
-                    "&7Click to select this material"
+                    (active ? "&a&l" : "&b") + material,
+                    active ? "&aCurrently Selected" : "&7Click to select"
             ));
         }
 
-        gui.setItem(22, item(
-                Material.ARROW, "&cBack"
-        ));
+        gui.setItem(22, item(Material.ARROW, "&cBack"));
 
         fill(gui);
         player.openInventory(gui);
+    }
+
+    private static boolean isValidPattern(String name) {
+        try {
+            return Registry.TRIM_PATTERN.get(
+                    NamespacedKey.minecraft(
+                            name.toLowerCase(Locale.ROOT)
+                    )
+            ) != null;
+        } catch (Exception exception) {
+            return false;
+        }
+    }
+
+    private static boolean isValidMaterial(String name) {
+        try {
+            return Registry.TRIM_MATERIAL.get(
+                    NamespacedKey.minecraft(
+                            name.toLowerCase(Locale.ROOT)
+                    )
+            ) != null;
+        } catch (Exception exception) {
+            return false;
+        }
     }
 
     public static boolean handleClick(InventoryClickEvent event) {
@@ -133,15 +177,20 @@ public class ArmorTrimGUI {
             );
 
             if (!CustomArmor.getInstance().getConfig()
-                    .getStringList("armor.white.trim.available_patterns")
-                    .contains(pattern)) {
+                    .getStringList(
+                            "armor.white.trim.available_patterns"
+                    ).contains(pattern)) {
                 return true;
             }
 
-            saveSelection("armor.white.trim.pattern", pattern);
+            if (!isValidPattern(pattern)) return true;
+
+            saveSelection(
+                    "armor.white.trim.pattern", pattern
+            );
 
             player.sendMessage(color(
-                    "&aArmor trim pattern selected: &f" + pattern
+                    "&aSelected trim pattern: &f" + pattern
             ));
 
             openPatterns(player);
@@ -164,15 +213,20 @@ public class ArmorTrimGUI {
         );
 
         if (!CustomArmor.getInstance().getConfig()
-                .getStringList("armor.white.trim.available_materials")
-                .contains(material)) {
+                .getStringList(
+                        "armor.white.trim.available_materials"
+                ).contains(material)) {
             return true;
         }
 
-        saveSelection("armor.white.trim.material", material);
+        if (!isValidMaterial(material)) return true;
+
+        saveSelection(
+                "armor.white.trim.material", material
+        );
 
         player.sendMessage(color(
-                "&aArmor trim material selected: &f" + material
+                "&aSelected trim material: &f" + material
         ));
 
         openPatterns(player);
@@ -183,15 +237,7 @@ public class ArmorTrimGUI {
         CustomArmor plugin = CustomArmor.getInstance();
 
         plugin.getConfig().set(path, value);
-
-        try {
-            plugin.saveConfig();
-        } catch (Exception exception) {
-            plugin.getLogger().severe(
-                    "Could not save armor trim selection: "
-                            + exception.getMessage()
-            );
-        }
+        plugin.saveConfig();
     }
 
     private static void fill(Inventory gui) {

@@ -57,42 +57,30 @@ public class WhiteArmor {
 
         if (enchantments != null) {
             for (String key : enchantments.getKeys(false)) {
-                NamespacedKey enchantKey =
-                        NamespacedKey.minecraft(key.toLowerCase());
+                try {
+                    Enchantment enchantment =
+                            Registry.ENCHANTMENT.get(
+                                    NamespacedKey.minecraft(
+                                            key.toLowerCase()
+                                    )
+                            );
 
-                Enchantment enchantment =
-                        Registry.ENCHANTMENT.get(enchantKey);
+                    int level = enchantments.getInt(key);
 
-                int level = enchantments.getInt(key);
-
-                if (enchantment != null && level > 0) {
-                    meta.addEnchant(enchantment, level, true);
-                } else {
+                    if (enchantment != null && level > 0) {
+                        meta.addEnchant(enchantment, level, true);
+                    } else {
+                        CustomArmor.getInstance().getLogger()
+                                .warning("Invalid enchantment: " + key);
+                    }
+                } catch (Exception exception) {
                     CustomArmor.getInstance().getLogger()
                             .warning("Invalid enchantment: " + key);
                 }
             }
         }
 
-        if (config.getBoolean("trim.enabled", true)) {
-            try {
-                TrimMaterial trimMaterial = TrimMaterial.valueOf(
-                        config.getString("trim.material", "QUARTZ")
-                                .toUpperCase()
-                );
-
-                TrimPattern trimPattern = TrimPattern.valueOf(
-                        config.getString("trim.pattern", "SENTRY")
-                                .toUpperCase()
-                );
-
-                meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
-
-            } catch (IllegalArgumentException exception) {
-                CustomArmor.getInstance().getLogger()
-                        .warning("Invalid armor trim configuration!");
-            }
-        }
+        applyTrim(meta, config);
 
         meta.getPersistentDataContainer().set(
                 CustomArmor.getInstance().getArmorKey(),
@@ -102,6 +90,45 @@ public class WhiteArmor {
 
         item.setItemMeta(meta);
         return item;
+    }
+
+    private static void applyTrim(
+            LeatherArmorMeta meta,
+            ConfigurationSection config) {
+
+        if (!config.getBoolean("trim.enabled", true)) return;
+
+        try {
+            String materialName =
+                    config.getString("trim.material", "QUARTZ");
+
+            String patternName =
+                    config.getString("trim.pattern", "SENTRY");
+
+            TrimMaterial trimMaterial = Registry.TRIM_MATERIAL.get(
+                    NamespacedKey.minecraft(materialName.toLowerCase())
+            );
+
+            TrimPattern trimPattern = Registry.TRIM_PATTERN.get(
+                    NamespacedKey.minecraft(patternName.toLowerCase())
+            );
+
+            if (trimMaterial == null || trimPattern == null) {
+                CustomArmor.getInstance().getLogger().warning(
+                        "Invalid armor trim: " + materialName
+                                + " / " + patternName
+                );
+                return;
+            }
+
+            meta.setTrim(new ArmorTrim(trimMaterial, trimPattern));
+
+        } catch (Exception exception) {
+            CustomArmor.getInstance().getLogger().warning(
+                    "Could not apply armor trim: "
+                            + exception.getMessage()
+            );
+        }
     }
 
     public static ItemStack[] createFullSet() {

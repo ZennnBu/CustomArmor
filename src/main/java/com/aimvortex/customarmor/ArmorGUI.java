@@ -44,10 +44,10 @@ public class ArmorGUI implements Listener {
     }
 
     private void openMain(Player player) {
-        int size = Math.max(36, Math.min(54,
-                CustomArmor.getInstance().getConfig()
-                        .getInt("gui.size", 54)));
+        int size = CustomArmor.getInstance().getConfig()
+                .getInt("gui.size", 54);
 
+        size = Math.max(36, Math.min(54, size));
         size = ((size + 8) / 9) * 9;
 
         Inventory gui = Bukkit.createInventory(null, size, mainTitle());
@@ -87,28 +87,37 @@ public class ArmorGUI implements Listener {
                 "&eClick to preview"
         ));
 
-        gui.setItem(22, createItem(
-                Material.ARROW, "&cBack"
-        ));
+        gui.setItem(22, createItem(Material.ARROW, "&cBack"));
 
         fill(gui);
         player.openInventory(gui);
     }
 
     private void openUpgrades(Player player) {
+        var config = CustomArmor.getInstance().getConfig();
+
         Inventory gui = Bukkit.createInventory(
                 null, 27, upgradesTitle()
         );
 
         ItemStack held = player.getInventory().getItemInMainHand();
-        int level = ArmorUpgradeManager.getLevel(held);
 
-        if (ArmorUpgradeManager.isCustomArmor(held)) {
-            if (level >= 5) {
+        int level = ArmorUpgradeManager.getLevel(held);
+        int maxLevel = Math.max(
+                1, config.getInt("upgrades.max_level", 5)
+        );
+
+        if (!config.getBoolean("upgrades.enabled", true)) {
+            gui.setItem(13, createItem(
+                    Material.BARRIER,
+                    "&cUpgrades Disabled"
+            ));
+        } else if (ArmorUpgradeManager.isCustomArmor(held)) {
+            if (level >= maxLevel) {
                 gui.setItem(13, createItem(
                         Material.NETHER_STAR,
                         "&6Maximum Upgrade Reached",
-                        "&7Current Level: &f5/5"
+                        "&7Current Level: &f" + level + "/" + maxLevel
                 ));
             } else {
                 int nextLevel = level + 1;
@@ -117,8 +126,8 @@ public class ArmorGUI implements Listener {
                 gui.setItem(13, createItem(
                         Material.DIAMOND,
                         "&b&lUpgrade Armor",
-                        "&7Current Level: &f" + level + "/5",
-                        "&7Next Level: &a" + nextLevel + "/5",
+                        "&7Current Level: &f" + level + "/" + maxLevel,
+                        "&7Next Level: &a" + nextLevel + "/" + maxLevel,
                         "&7Required Diamonds: &b" + cost,
                         "&eClick to upgrade held armor"
                 ));
@@ -174,9 +183,7 @@ public class ArmorGUI implements Listener {
             ));
         }
 
-        gui.setItem(22, createItem(
-                Material.ARROW, "&cBack"
-        ));
+        gui.setItem(22, createItem(Material.ARROW, "&cBack"));
 
         fill(gui);
         player.openInventory(gui);
@@ -201,6 +208,9 @@ public class ArmorGUI implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
         int slot = event.getRawSlot();
+
+        if (slot < 0 || slot >= event.getView()
+                .getTopInventory().getSize()) return;
 
         if (title.equals(setsTitle())) {
             if (slot == 13) {
